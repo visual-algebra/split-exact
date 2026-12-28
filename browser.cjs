@@ -1,0 +1,127 @@
+
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+(async()=>{
+ const b=await chromium.launch({channel:'chrome'});
+ try{
+  const p=await b.newPage({viewport:{width:1360,height:890},reducedMotion:'reduce'});
+  p.setDefaultTimeout(4000);
+  const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
+  const file=require('url').pathToFileURL(require('path').resolve(process.argv[2]||'index.html')).href;
+  const go=async hash=>{await p.goto(file+'#'+hash);await p.waitForTimeout(110)};
+  const click=id=>p.locator('[data-act="'+id+'"]').first().click();
+  const select=(key,val)=>p.selectOption('[data-key="'+key+'"]',val);
+  await p.goto(file);
+  assert.equal(await p.locator(".feature svg").count(),3);
+  assert.equal(await p.locator(".starter:visible svg:has(circle)").count(),6);
+  assert.equal(await p.locator(".topic details").count(),3);
+  for(const panel of await p.locator(".topic").all()){
+    await panel.locator("summary").click();
+    assert.equal(await panel.locator(".starter:visible svg:has(circle)").count(),6);
+  }
+  const starterLinks=await p.locator('.starter').evaluateAll(list=>list.map(a=>a.hash));
+  assert.equal(new Set(starterLinks).size,18);
+  await p.locator('.topic summary').first().click();
+  assert.equal(await p.locator(".topic details[open]").count(),2);
+  await go('home');
+  assert.equal(await p.locator('.topic details[open]').count(),2);
+  for(let i=0;i<2;i++)await p.locator('.topic details[open] summary').first().click();
+  for(const part of ["N","G","Q"])assert.equal(await p.locator(".feature svg:has([data-site^="+part+"])").count(),3);
+  assert.equal(await p.locator('.feature [tabindex],.feature [data-map=""]').count(),0);
+  for(let i=0;i<6;i++){
+    await p.locator(".starter:visible").nth(i).click();
+    await p.waitForSelector(".workspace");
+    await p.getByRole("link",{name:"Home",exact:true}).click();
+  }
+  await p.locator('.highlights summary').click();
+  assert.equal(await p.locator('.products-list a:visible').count(),20);
+  await p.locator('a[href="#products/S4xC2"]').click();
+  await p.waitForSelector('.card');
+  assert.equal(await p.locator('.card').count(),8);
+  assert.equal(await p.locator('.card p',{hasText:'Nontrivial action'}).count(),7);
+  await click('grouping:all');
+  await p.locator('a[href="#products/S4xC2"]').click();
+  await p.waitForSelector('[data-act="grouping:aut"][aria-pressed=true]');
+  await p.locator('a[href="#products/C3rtD4"]').click();
+  await p.waitForURL(file+'#products/C3rtD4');
+  await p.waitForSelector('[data-act="grouping:aut"][aria-pressed=true]');
+  assert.equal(await p.locator('.card').count(),6);
+  await go('explore/C2x5/rot');
+  assert.ok(await p.locator('.node circle').count()>0);
+  await click('animate');await p.locator('.moving').waitFor({state:'detached'});
+  await go('explore');
+  assert.equal(await p.locator('[data-key=g] option').count(),122);
+  assert.equal(await p.locator('[data-site^="G:"]').count(),16);
+  const positions=()=>p.evaluate(()=>[...document.querySelectorAll('[data-site^="G:"]')].map(e=>{
+    const point=e.transform.baseVal.getItem(0).matrix;
+    return [point.e,point.f];
+  }));
+  const width=points=>Math.max(...points.map(p=>p[0]))-Math.min(...points.map(p=>p[0]));
+  const before=await positions();
+  await p.locator('[type=range]').press('Home');
+  const after=await positions();
+  assert.ok(width(after)<width(before));
+  assert.deepEqual(before.map(p=>p[1]),after.map(p=>p[1]));
+  await p.locator('.width-control output').click();
+  assert.equal(width(await positions()),width(before));
+  await click('convention');await click('side:left');
+  await click('convention');await click('side:right');
+  assert.equal(await p.locator('[data-key=h] option').count(),1);
+  await p.locator('[data-key=one]+span').click();
+  assert.equal(await p.locator('[data-key=h] option').count(),3);
+  await select('h','v2');await click('labels:gens');await click('maps');
+  assert.match(await p.locator('dialog').innerText(),/coset/);await click('close');
+  await click('animate');await p.locator('.moving').waitFor({state:'detached'});
+  await click('labels:type');
+  await select('n','sides');await p.locator('[data-key=one]+span').click();
+  assert.equal(await p.locator('[data-key=h] option').count(),2);
+  await select('h','r3f');await click('mode:both');
+  assert.equal(await p.locator('[data-key=h]').inputValue(),'center');
+  await click('animate');await p.locator('.moving').waitFor({state:'detached'});
+  await click('swap');assert.equal(await p.locator('[data-key=n]').inputValue(),'center');
+  await click('quiz');await p.locator('[data-site="G:sides"]').click();
+  await click('use:sides');
+  for(const name of ['venn','action','all','trait:Abelian']){await click(name);await click('close')}
+  await go('explore/D4/center');await click('why');await click('close');
+  await go('products/D6');
+  assert.equal(await p.locator('.card').count(),4);
+  await p.locator('[data-key=paired]+span').click();
+  assert.equal(await p.locator('.card').count(),5);
+  await click('grouping:class');await click('grouping:all');
+  await select('product','D4xC2');
+  await click('more');assert.ok(await p.locator('.card').count()>12);
+  await go('extensions');assert.equal(await p.locator('.card').count(),4);
+  await click('fixed:g');await select('gKey','C4xC2x3');
+  assert.equal(await p.locator('.card').count(),10);
+  await click('fixed:gq');
+  await go('equivalence');await click('compare:1');
+  assert.equal(await p.locator('.detail h2').textContent(),'Equivalent');
+  await select('equiv','C2x3');
+  assert.equal(await p.locator('[data-key=map0] option').count(),42);
+  await go('examples');
+  const gallery=await p.locator('.card a').evaluateAll(list=>list.map(a=>a.hash));
+  assert.deepEqual(gallery.sort(),starterLinks.sort());
+  const count=await p.evaluate(()=>{
+    let count=0;
+    for(const {key} of Split.choices){
+      const g=Split.group(key);
+      for(const n of g.normals)for(const types of [true,false]){
+        const s=Split.sequence(g,n);
+        const svg=Figures.graph(s,{types,mode:s.retract?'both':'right',classes:true});
+        if(/NaN|undefined|Infinity|textLength="-/.test(svg))throw Error(key+' '+n.id);
+        count++;
+      }
+    }
+    return count;
+  });
+  for(const width of [375,840,1320]){
+    await p.setViewportSize({width,height:820});
+    for(const page of ['home','explore','explore/C3rtD4','examples','extensions','products/S4xC2','equivalence']){
+      await go(page);
+      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' '+page);
+    }
+  }
+  assert.deepEqual(errors,[]);
+  console.log('Passed',count,'lattice renders, controls, animations, galleries and responsive widths.');
+ }finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})
+

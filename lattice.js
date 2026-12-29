@@ -121,11 +121,13 @@ const Figures=(()=>{
       pts.v1.x-=24*pitch;
     }
     const top=pts.G.y,bot=pts.e.y,yn=pts[n.id].y;
+    // Keep shadow roles for layering, but match their factors in thumbnails.
+    const pigment=role=>mini&&role==='h'?'q':mini&&role==='a'?'n':role;
     const roles=(k,t=k)=>{
       if(inside(t,n))return 'n';
       if(inside(n,k))return 'q';
       if(right&&inside(t,h))return product?'q':'h';
-      if(left&&inside(h,k))return product?'n':mode==='both'?'a':'h';
+      if(left&&inside(h,k))return product?'n':mode==='both'||mini?'a':'h';
       return 'off';
     };
     const all=[],paths=[],outlines=[],backplates=[],labels=[];
@@ -159,9 +161,11 @@ const Figures=(()=>{
           name=types?image:q.base.nameOf(q.project(k));
         }
         const role=center?roles(k):part==='Q'||k.id==='e'?'n':'q';
-        const units=weight(name);
+        // The italic V and its subscript fit naturally. SVG textLength
+        // otherwise widens the glyphs in small gallery diagrams.
+        const units=name==='V_4'?1.16:weight(name);
         const target=cube?(!center?26:count<=4?25:count<=12?22:count<=20?18:15):preview?34:mini&&types&&g.subgroups.length<=20?31:sizeOf(g,types);
-        const size=cube&&types?(center&&k.type==='C_2^3'?21:target):Math.min(target,Math.max(9,room/(units*.77)));
+        const size=name==='V_4'?Math.min(target,room/units):cube&&types?(center&&k.type==='C_2^3'?21:target):Math.min(target,Math.max(9,room/(units*.77)));
         const width=Math.min(units*size,room);
         const node={k,x,y,role,part,name,size,width,rx:width/2+5,ry:size*.65+2};
         // Dense rows can have up to 155 subgroups. Keep each node
@@ -188,7 +192,7 @@ const Figures=(()=>{
       const v=mapNodes[u.part][id];if(!v)continue;
       const role=u.part==='G'?roles(u.k,v.k):u.part==='Q'?'n':'q';
       const [[x,y],[x2,y2]]=endpoints(u,v);
-      paths.push({role,html:`<line data-role="${role}" data-edge="${u.part}-${u.k.id}-${id}" x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="${edgeInk[role]||color.off}" stroke-width="${role==='off'?1.45:role==='h'||role==='a'?3.3:2.4}" opacity="${role==='off'?.64:1}"/>`});
+      paths.push({role,html:`<line data-role="${role}" data-edge="${u.part}-${u.k.id}-${id}" x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="${edgeInk[pigment(role)]||color.off}" stroke-width="${role==='off'?1.45:role==='h'||role==='a'?3.3:2.4}" opacity="${role==='off'?.64:1}"/>`});
     }
     const seen=new Set();
     for(const u of all){
@@ -201,23 +205,23 @@ const Figures=(()=>{
           const l=Math.min(...members.map(v=>v.x-v.width/2))-(cube?4:6);
           const r=Math.max(...members.map(v=>v.x+v.width/2))+(cube?4:6);
           const ry=Math.max(...members.map(v=>v.ry))+2;
-          const ink=ring?(k===n?color.n:product?color.q:color.h):'#96a5ae';
+          const ink=ring?(k===n?color.n:mini?(right?color.q:color.n):color.h):'#96a5ae';
           if(cube&&classes)backplates.push(`<rect x="${l}" y="${y-ry}" width="${r-l}" height="${ry*2}" rx="${ry}" fill="white" fill-opacity=".94"/>`);
           outlines.push(`<rect x="${l}" y="${y-ry}" width="${r-l}" height="${ry*2}" rx="${ry}" fill="none" stroke="${ink}" stroke-dasharray="5 4" stroke-width="${cube&&!ring?1.65:1.4}"/>`);
         }
       }
       if(opt.thumbnail){
-        labels.push(`<circle cx="${x}" cy="${y}" r="${u.dot}" fill="${color[role]}"/>`);
+        labels.push(`<circle cx="${x}" cy="${y}" r="${u.dot}" fill="${color[pigment(role)]}"/>`);
         continue;
       }
       const desc=(center?g.nameOf(k):name)+' ≅ '+(part==='Q'?q.imageType(k):k.type);
       const glow=normal&&center&&k.normal;
       const chosen=center&&right&&h===k&&h.conjugates.length>1;
       const active=role!=='off';
-      const extra=width<size*weight(name)-.1?`textLength="${width}" lengthAdjust="spacingAndGlyphs"`:'';
-      labels.push(`<g class="node ${active?'lit':''}" data-site="${part}:${k.id}" transform="translate(${x} ${y})" ${mini||preview?'':`tabindex="0" role="button" aria-label="${D.plain(desc)}"`}>
-        <rect x="${-u.rx}" y="${-u.ry+2}" width="${2*u.rx}" height="${2*u.ry-4}" rx="12" fill="${glow?'#d7f5e6':chosen?(product?'#fff0ef':'#f3e9ff'):'transparent'}"/>
-        ${u.dot?`<circle r="${u.dot}" fill="${color[role]}"><title>${D.plain(desc)}</title></circle>`:svgText(0,0,name,size,color[role],extra)}</g>`);
+      const extra=name!=='V_4'&&width<size*weight(name)-.1?`textLength="${width}" lengthAdjust="spacingAndGlyphs"`:'';
+      labels.push(`<g data-role="${role}" class="node ${active?'lit':''}" data-site="${part}:${k.id}" transform="translate(${x} ${y})" ${mini||preview?'':`tabindex="0" role="button" aria-label="${D.plain(desc)}"`}>
+        <rect x="${-u.rx}" y="${-u.ry+2}" width="${2*u.rx}" height="${2*u.ry-4}" rx="12" fill="${glow?'#d7f5e6':chosen?(mini?'#fff0ef':'#f3e9ff'):'transparent'}"/>
+        ${u.dot?`<circle r="${u.dot}" fill="${color[pigment(role)]}"><title>${D.plain(desc)}</title></circle>`:svgText(0,0,name,size,color[pigment(role)],extra)}</g>`);
     }
     const layer={off:0,n:1,q:1,h:2,a:2};
     const lines=paths.sort((a,b)=>layer[a.role]-layer[b.role]).map(p=>p.html).join('');
@@ -261,7 +265,11 @@ const Figures=(()=>{
             if(w&&w.y<=sy&&sy<=v.y)sx=Math.min(sx,v.x+(w.x-v.x)*(v.y-sy)/(v.y-w.y)-22);
           }
         }
-        if(cube){
+        if(preview&&g.key==='D6'&&h.id==='v0'){
+          // Point to the vertical edge of the selected copy, below the class.
+          const y=(t.y+pts.r3f.y)/2;
+          arrows+=arrow([sx,sy],[t.x+8,y],'β',[851,y+3],[sx-63,y-10],true);
+        }else if(cube){
           const x=Math.min(sx,last+140),y=t.y+(under?52:-53);
           const mid=(x+tx)/2;
           arrows+=arrow([x,y],[tx,ty],'β',[mid+10,t.y+(under?78:26)],[mid+14,ty+(under?44:18)],true);
@@ -280,13 +288,19 @@ const Figures=(()=>{
         }
       }
       if(left){
-        // Span the same gap as the inclusion, above its highest point.
-        const y=Math.max(42,yn-(bend?84:61));
-        const x=Math.min(a.x-24,...Object.values(mapNodes.G)
-          .filter(u=>Math.abs(u.y-y)<30).map(u=>u.x-u.rx-14));
-        const mid=(x+start)/2,ey=yn-(bend?44:32);
-        const cy=Math.max(12,y-Math.min(52,(x-start)*.19));
-        arrows+=arrow([x,y],[start,ey],'α',[mid,Math.max(15,(y+2*cy+ey)/4-21)],[mid,cy],true);
+        if(preview&&g.key==='C6xC2'&&h.id==='h5'){
+          // Begin beside the leftmost C6 in the interval above H.
+          const u=mapNodes.G.rot;
+          arrows+=arrow([u.x-u.rx-10,u.y],[start,yn-32],'α',[382,70],[380,44],true);
+        }else{
+          // Span the same gap as the inclusion, above its highest point.
+          const y=Math.max(42,yn-(bend?84:61));
+          const x=Math.min(a.x-24,...Object.values(mapNodes.G)
+            .filter(u=>Math.abs(u.y-y)<30).map(u=>u.x-u.rx-14));
+          const mid=(x+start)/2,ey=yn-(bend?44:32);
+          const cy=Math.max(12,y-Math.min(52,(x-start)*.19));
+          arrows+=arrow([x,y],[start,ey],'α',[mid,Math.max(15,(y+2*cy+ey)/4-21)],[mid,cy],true);
+        }
       }
     }
     const xs=all.map(u=>u.x);

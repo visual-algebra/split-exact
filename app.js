@@ -9,8 +9,8 @@ const examples=[
   ['D6','thirds','Three copies of the quotient','Right-split','Drop the Klein four group onto any of its three conjugate complements.'],
   ['C6xC2','h4','Two backwards maps','Left-split and right-split','See the kernel again as a quotient, then follow the right splitting.','left'],
   ['D6','sides','One kernel, two kinds of complements','Direct and semidirect','Compare the central half-turn with any of three reflections.','both','center'],
-  ['Q8','center','A missing Klein four group','Non-split','The quotient has no isomorphic subgroup in the middle group.'],
   ['D4','center','Two copies, neither a complement','Non-split','Both Klein four subgroups contain the kernel.'],
+  ['Q8','center','A missing Klein four group','Non-split','The quotient has no isomorphic subgroup in the middle group.'],
   ['A4','h1','Four sections, one class','Right-split','Each complement fixes a different vertex of a tetrahedron.'],
   ['SL23','h1','The quaternion kernel','Right-split','See how the quotient acts on the three cyclic subgroups of order four in the kernel.'],
   ['C4rtC4','h13','A quaternion quotient','Central','Compare the three central kernels of order two and their different quotients.'],
@@ -36,6 +36,7 @@ const initial={A4xC3:'h12',D6:'thirds',C6xC2:'h4',D4:'center',Q8:'center',C4rtC4
 let rtl=false,page='explore',S,mode,types=true,normal=false,classes=false,one=true,quiz=false,run=0;
 let productKey='D6',grouping='aut',dual=false,paired=false;
 let limit=12,latticeWidth=100;
+let shadowRight=true,shadowLeft=true,extensionClasses=false;
 let fixed='nq',gKey='D6',nType='C_2',qType='V_4',equiv='D4',pair=[0,2];
 const btn=(id,text,style='',props='')=>`<button data-act="${id}" class="${style}" ${props}>${text}</button>`;
 const pick=(key,items,selected,name,disabled=false)=>`<label class="choice"><span>${name}</span><span class="picker"><span>${(items.find(([id])=>id===selected)||items[0]||['','—'])[1]}</span><select aria-label="${name.replace(/<[^>]+>/g,'')}" data-key="${key}" ${disabled?'disabled':''}>${items.map(([id,label])=>`<option value="${id}" ${id===selected?'selected':''}>${plain(label.replace(/<sub>(\d+)<\/sub>/g,'_$1').replace(/<sup>(\d+)<\/sup>/g,'^$1').replace(/<[^>]+>/g,''))}</option>`).join('')}</select></span></label>`;
@@ -56,6 +57,9 @@ function route(){
     mode=view==='exact'||(view==='both'||view==='left')&&S.retract?view:S.h?'right':'exact';
     if(S.h&&S.h.rep!==S.h.id)one=false;
     quiz=false;
+  }
+  if(page==='extensions'&&choices.some(e=>e.key===key)){
+    fixed='g';gKey=key;
   }
   if(page==='products'&&choices.some(e=>e.key===key)){
     productKey=key;grouping='aut';paired=false;
@@ -96,10 +100,11 @@ function update(n,h,v){
 }
 const lab=(g,k)=>m(g.nameOf(k))+' <span class="soft">'+m('≅ '+k.type)+'</span>';
 function arrow(sym,back){
+  const end=sym==='π'?106:72;
   const symName={π:'projection',ι:'inclusion',β:'section',α:'retraction'};
   return `<button class="mini-arrow map-${sym}" data-map="${back||sym}" aria-label="Inspect ${symName[sym]}${back?' and '+symName[back]:''}">
-    <span>${sym}</span><svg viewBox="0 0 78 42"><path d="M8 13H72m-8 -4 8 4-8 4 ${sym==='π'?'M58 9l8 4-8 4':'M8 13a4 4 0 1 1 0 -8'}"/>
-    ${back?'<path class="back" d="M72 21Q39 36 7 21M11 28l-4 -7 8 -2"/>':''}</svg>${back?`<b>${back}</b>`:''}</button>`;
+    <span>${sym}</span><svg viewBox="0 0 ${end+6} 42"><path d="M8 13H${end}m-8 -4 8 4-8 4 ${sym==='π'?'M91 9l8 4-8 4' :'M8 13a4 4 0 1 1 0 -8'}"/>
+    ${back?`<path class="back" d="M${end} 21Q${(end+6)/2} 36 7 21M11 28l-4 -7 8 -2"/>`:''}</svg>${back?`<b>${back}</b>`:''}</button>`;
 }
 function inline(s,v){
   const {g,n,q}=s;
@@ -144,6 +149,7 @@ function exploreView(){
     <div class="row links">${btn('maps','Inspect maps','link')}${h?btn('action','Show action','link')+btn('all','Complements','link'):btn('why','Test candidates','link')}${btn('quiz','Find a complement','link')}${h?.normal?btn('swap','Swap factors','link'):''}</div></div>
     <div class="sheet detail"><div class="row split"><h3>Extension properties</h3>${btn('venn','Venn diagram','link')}</div>
     <div class="traits">${Object.entries(traits).map(([k,v])=>btn('trait:'+k,(v?'✓ ':'− ')+k,v?'yes':'no')).join('')}</div>
+    <p>${kernelIdentity(S)}</p>
     <p>${m('N ≅ '+n.type)} &nbsp;·&nbsp; ${m('Q ≅ '+q.type)} &nbsp;·&nbsp; ${count(normals.length,'normal complement')}</p></div></section>`}`;
 }
 function explain(){
@@ -156,9 +162,20 @@ function explain(){
   return `The section β embeds ${m(q.type)} as ${m(g.nameOf(h))}. Projecting back gives π ∘ β = id<sub>Q</sub>.`;
 }
 function title(name,body){return `<div class="intro"><h1>${name}</h1><p>${body}</p></div>`}
+function sequenceLabel({g,n,q}){
+  return sequenceFormula(n.type,g.type,q.type);
+}
+function sequenceFormula(n,g,q){
+  const onto='<svg class="onto" viewBox="0 0 34 14" role="img" aria-label="onto"><path d="M1 7H32M24 2l8 5-8 5M18 2l8 5-8 5"/></svg>';
+  return m(n+' ↪ '+g+' ↠ '+q).replace('↠',onto);
+}
+function kernelIdentity({g,n}){
+  return `<span class="math kernel-identity">Im(ι) = Ker(π) = ${Diagrams.typeset(g.nameOf(n))}</span>`;
+}
 function card(s,heading,note='',opts={}){
   const {g,n,h}=s;
-  return `<article class="sheet card"><h3>${heading}</h3><div class="sub">${opts.product||opts.kernelName?m(g.nameOf(n)):m(n.type+' ↪ '+g.type+' ↠ '+s.q.type)}${h&&opts.product?' &nbsp;·&nbsp; '+m(g.nameOf(h)):''}</div>
+  return `<article class="sheet card"><h3>${heading}</h3><div class="sub">${opts.product||opts.kernelName?kernelIdentity(s):sequenceLabel(s)}${h&&opts.product?'<br>'+m('H = '+g.nameOf(h)):''}</div>
+    ${opts.kernelName?splitBadges(s):''}
     ${Figures.graph(s,{mini:true,mode:opts.product?'right':'exact',...opts})}
     <p>${note}</p><a href="${href(g,n,h,opts.mode)}">Explore sequence →</a></article>`;
 }
@@ -216,7 +233,13 @@ function productView(){
       ${grid(reversed)}</section>`:''}`+productHighlights();
 }
 const unique=xs=>[...new Set(xs)];
+function splitBadges(s){
+  return '<div class="split-badges">'+(!s.h?'<span class="badge amber">Non-split</span>':
+    (s.retract?'<span class="badge">Left-split</span>':'')+
+    '<span class="badge section-badge">Right-split'+(s.retract?'':' only')+'</span>')+'</div>';
+}
 function extensionView(){
+  history.replaceState(null,'',fixed==='g'?'#extensions/'+gKey:'#extensions');
   const all=choices.flatMap(({key})=>GalleryIndex[key].kernels.map(
     ([id,kernel,quotient,size])=>({key,id,kernel,quotient,size})));
   const typesFor=list=>unique(list).map(t=>[t,m(t)]);
@@ -240,11 +263,20 @@ function extensionView(){
       .sort((a,b)=>order.indexOf(a.key)-order.indexOf(b.key));
   }
   return title('Extensions','Each card represents one orbit of normal subgroups under automorphisms of the middle group. Different choices of maps are explored separately in Equivalence.')+
-   `<div class="sheet toolbar">${seg('fixed',[['nq','Fix N and Q'],['g','Fix G'],['gq','Fix G and Q']],fixed)}${selectors}</div>
-    <p class="note">${count(rows.length,'kernel orbit')} · Searching ${choices.length} middle groups from Small Group Explorer.</p>
-    <section class="grid ${rows.length===4?'four':''}">${rows.map(({key,id,size})=>{
+   `<div class="sheet toolbar">${seg('fixed',[['nq','Fix N and Q'],['g','Fix G'],['gq','Fix G and Q']],fixed)}<div class="sequence-key" title="Kernel N, middle group G, quotient Q">${sequenceFormula('N','G','Q')}</div>${selectors}</div>
+    <div class="toolbar sheet shadow-controls">
+      <strong>Show shadows</strong>
+      ${toggle('shadowRight','Right splitting · '+m('H ≅ Q'),shadowRight)}
+      ${toggle('shadowLeft','Left splitting · '+m('G/H ≅ N'),shadowLeft)}
+      ${toggle('extensionClasses','Conjugacy classes',extensionClasses)}
+    </div>
+    <p class="note">${count(rows.length,'kernel orbit')} · A right splitting gives a copy of ${m('Q')} inside ${m('G')}. A left splitting gives a copy of ${m('N')} as a quotient of ${m('G')}.</p>
+    <section class="grid extension-grid ${rows.length===4?'four':''}">${rows.map(({key,id,size})=>{
       const g=group(key),s=sequence(g,g.byId[id]);
-      return card(s,m(s.n.type+' ↪ '+g.type+' ↠ '+s.q.type),status(s)+' · '+count(size,'kernel'),{kernelName:true});
+      const right=shadowRight&&s.h,left=shadowLeft&&s.retract;
+      const mode=left?(right?'both':'left'):right?'right':'exact';
+      const note=[count(size,'kernel'),right?m('H = '+g.nameOf(s.h)):left?m('G/H ≅ '+s.n.type):''].filter(Boolean).join(' · ');
+      return card(s,sequenceLabel(s),note,{kernelName:true,classes:extensionClasses,mode});
     }).join('')}</section>`;
 }
 function equivalenceView(){
@@ -464,6 +496,9 @@ document.addEventListener('change',e=>{
     case 'one':one=checked;if(one&&S.h){update(S.n,S.g.byId[S.h.rep],mode);return}break;
     case 'normal':normal=checked;break;
     case 'classes':classes=checked;break;
+    case 'extensionClasses':extensionClasses=checked;break;
+    case 'shadowRight':shadowRight=checked;break;
+    case 'shadowLeft':shadowLeft=checked;break;
     case 'product':limit=12;productKey=value;history.replaceState(null,'','#products/'+value);break;
     case 'dual':dual=checked;break;
     case 'paired':
@@ -593,7 +628,7 @@ function venn(){
 
 
 function starter({s,mode,label,url}){
-  return `<a class="starter" href="${url}">${Figures.graph(s,{mini:true,thumbnail:true,mode})}<span>${m(s.n.type+' ↪ '+s.g.type+' ↠ '+s.q.type)}<small>${label}</small></span>›</a>`;
+  return `<a class="starter" href="${url}">${Figures.graph(s,{mini:true,thumbnail:true,mode})}<span>${sequenceLabel(s)}<small>${label}</small></span>›</a>`;
 }
 function homeView(){
   const topics=[
@@ -609,7 +644,7 @@ function homeView(){
       <a class="feature" href="${url}"><h2>${heading}</h2>
       <p>${description}</p>
       ${Figures.graph(s,{preview:true,mode})}
-      <div>${m(s.n.type+' ↪ '+s.g.type+' ↠ '+s.q.type)} <small>${tag} →</small></div></a>
+      <div>${sequenceLabel(s)} <small>${tag} →</small></div></a>
       <h3>Starter examples</h3>
       ${starters.slice(0,2).map(starter).join('')}
       <details ${disclosure(modes[0])}><summary>More <small>(${starters.length-2})</small></summary>

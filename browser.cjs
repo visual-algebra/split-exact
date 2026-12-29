@@ -11,7 +11,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   const click=id=>p.locator('[data-act="'+id+'"]').first().click();
   const select=(key,val)=>p.selectOption('[data-key="'+key+'"]',val);
   await p.goto(file);
-  assert.equal(await p.locator(".feature svg").count(),3);
+  assert.equal(await p.locator(".feature svg.lattice").count(),3);
   assert.equal(await p.locator(".starter:visible svg:has(circle)").count(),6);
   assert.equal(await p.locator(".topic details").count(),3);
   for(const panel of await p.locator(".topic").all()){
@@ -104,7 +104,26 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await select('product','D4xC2');
   await click('more');assert.ok(await p.locator('.card:visible').count()>12);
   await go('extensions');assert.equal(await p.locator('.card:visible').count(),4);
-  await click('fixed:g');await select('gKey','C4xC2x3');
+  assert.equal(await p.locator('.split-badges .amber').count(),3);
+  await click('fixed:g');
+  const shadowCount=role=>p.locator('.extension-grid .card:has(line[data-role='+role+'])').count();
+  assert.equal(await shadowCount('h'),4);
+  for(const [role,ink] of [['h','#ff0000'],['a','#0000ff']]){
+    assert.deepEqual(await p.locator('.extension-grid line[data-role='+role+']').evaluateAll(lines=>[...new Set(lines.map(l=>l.getAttribute('stroke')))]),[ink]);
+  }
+  assert.equal(await shadowCount('a'),2);
+  const toggleShadow=key=>p.locator('[data-key='+key+']+span').click();
+  await toggleShadow('extensionClasses');
+  assert.equal(await p.locator('.extension-grid .card').first().locator('rect[stroke-dasharray]').count(),10);
+  await toggleShadow('shadowRight');
+  assert.equal(await shadowCount('h'),0);
+  assert.equal(await shadowCount('a'),2);
+  await toggleShadow('shadowLeft');
+  assert.equal(await shadowCount('a'),0);
+  await toggleShadow('shadowRight');
+  assert.equal(await shadowCount('h'),4);
+  await toggleShadow('shadowLeft');
+  await select('gKey','C4xC2x3');
   assert.equal(await p.locator('.card:visible').count(),10);
   await click('fixed:gq');
   await go('equivalence');await click('compare:1');

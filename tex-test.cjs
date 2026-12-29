@@ -22,10 +22,16 @@ const route='explore/S4xC2/h27/h36/right',expected=1;
         assert.equal(await pkg.isVisible(),false);
         const generic=await box.locator('textarea').inputValue();
         assert.match(generic,/\\begin\{tikzpicture\}/);
-        assert.doesNotMatch(generic,/undefined|NaN|Infinity/);
+        assert.doesNotMatch(generic,/undefined|NaN|Infinity|vaColor/);
         await select.selectOption('va');
         assert.deepEqual(await download(pkg),fs.readFileSync('visualalgebra.sty'));
         const code=await box.locator('textarea').inputValue();
+        assert.match(code,/\\colorlet\{/);
+        for(const picture of [generic,code]){
+          assert.doesNotMatch(picture,/vaColor|line width=[0-9]/);
+          assert.match(picture,/\\def\\[A-Za-z]+Width\{/);
+          assert.ok(picture.includes('scale=\\labelScale'));
+        }
         if(!i)for(const style of ['rr','bb'])assert.ok(code.includes('\\path['+style+','));
         await box.locator('.primary').click();
         await box.getByText('Copied!',{exact:true}).waitFor();

@@ -9,6 +9,8 @@
   <script defer src="model.js"></script>
   <script defer src="catalog-index.js"></script>
   <script defer src="lattice.js"></script>
+  <script defer src="animation-styles.js"></script>
+  <script defer src="animation-export.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -23,11 +25,75 @@
         <span>Visual Algebra</span>
       </a>
 <a class="name" href="#home">Split Exact Sequences</a>
-<nav aria-label="Main"></nav>
-<button class="convention" data-act="convention">Left-to-right</button>
-<button data-act="help" class="link"><span class="help">?</span> How to use</button>
-</div></header>
+<div class="menu"><nav aria-label="Main"></nav>
+<div class="guide-tools">
+<button class="convention" aria-haspopup="dialog" data-act="convention">Left-to-right</button>
+<button data-act="help" class="link"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0M9 9a3 3 0 1 1 4 2.82c-1 .5-1 1-1 2M12 17h.01"/></svg>How to use</button>
+</div></div></div></header>
 <main class="wrap"></main>
 <dialog><div class="bar"><h2></h2><button data-act="close" aria-label="Close">✕</button></div><div id="body"></div></dialog>
-<footer class="wrap"><span>Visual Algebra &nbsp;·&nbsp; Chapter 6 &nbsp;·&nbsp; <a href="https://www.math.clemson.edu/~macaule/">Matthew Macauley</a></span><a href="https://visual-algebra.github.io/small-groups/">Small Group Explorer ↗</a></footer>
+<footer class="va-footer">
+    <div class="va-author"><div class="va-links"><a href="https://www.math.clemson.edu/~macaule/" target="_blank" rel="noopener noreferrer">Matthew Macauley</a><a href="https://www.clemson.edu/science/academics/departments/mathstat/" target="_blank" rel="noopener noreferrer">Clemson University</a></div><div class="va-social"><a href="https://www.linkedin.com/in/matthew-macauley-7a1a2012/" aria-label="LinkedIn" title="LinkedIn" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" width="16" height="21" viewBox="0 0 24 24"><path fill="#0a66c2" fill-rule="evenodd" d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.13 1.45-2.13 2.94v5.67H9.35V9h3.42v1.56h.05c.47-.9 1.64-1.85 3.37-1.85 3.6 0 4.26 2.37 4.26 5.46zM5.34 7.43a2.07 2.07 0 1 1 0-4.14 2.07 2.07 0 0 1 0 4.14zM7.12 20.45H3.56V9h3.56zM22.2 0H1.8Q0 0 0 1.8v20.4Q0 24 1.8 24h20.4q1.8 0 1.8-1.8V1.8Q24 0 22.2 0"/></svg></a><a href="https://x.com/VisualAlgebra" aria-label="X" title="X" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" width="16" height="21" viewBox="0 0 24 24"><path fill="#182e37" fill-rule="evenodd" d="M18.9 1.2h3.7l-8.1 9.3L24 22.8h-7.45l-5.84-7.64-6.69 7.64H.3l8.68-9.93L0 1.2h7.64l5.28 6.98zM17.85 20.64h2.06L6.52 3.25H4.3z"/></svg></a><a href="https://bsky.app/profile/visualalgebra.bsky.social" aria-label="Bluesky" title="Bluesky" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" width="16" height="21" viewBox="0 0 24 24"><path fill="#1185fe" fill-rule="evenodd" d="M12 10.8C10.9 8.6 7.9 4.5 5.1 2.5 2.4.6 1.4.9.7 1.3 0 1.7 0 3 0 3.7s.4 5.7.7 6.5c.9 2.9 4.1 3.8 7.1 3.3-5.2.9-6.6 3.7-3.7 6.6 5.6 5.8 7.3-1.2 7.9-3.6.6 2.4 2.3 9.4 7.9 3.6 2.9-2.9 1.5-5.7-3.7-6.6 3 .5 6.2-.4 7.1-3.3.3-.8.7-5.8.7-6.5s0-2-.7-2.4c-.7-.4-1.7-.7-4.4 1.2-2.8 2-5.8 6.1-6.9 8.3Z"/></svg></a><a href="https://www.youtube.com/channel/UCH1cV4RtgI_N97M8jepiUzw" aria-label="Professor Macauley on YouTube" title="Professor Macauley on YouTube" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><path fill="#ed0014" fill-rule="evenodd" d="M12 3.5C1 3.5 0 3.5 0 12s1 8.5 12 8.5S24 20.5 24 12 23 3.5 12 3.5zM9.6 8.4l6.3 3.6-6.3 3.6z"/></svg></a></div></div>
+    <nav class="va-links" aria-label="Visual Algebra resources"><strong>Visual Algebra:</strong> <a href="https://www.math.clemson.edu/~macaule/visualalgebra/index.html" target="_blank" rel="noopener noreferrer">Book</a><a href="https://www.math.clemson.edu/~macaule/visualalgebra/index.html" target="_blank" rel="noopener noreferrer">Course materials</a><a href="https://visual-algebra.github.io/">Apps</a><a href="https://www.math.clemson.edu/~macaule/visualalgebra/youtube/index.html" target="_blank" rel="noopener noreferrer">Videos</a></nav>
+      <small class="va-credit">The educational materials are licensed under <a rel="license" href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank">Creative Commons CC BY-NC 4.0</a> for noncommercial use with attribution. <button type="button" id="va-open" aria-haspopup="dialog">How to cite</button>
+    </small>
+  </footer>
+<dialog id="va-cite" aria-labelledby="va-title">
+    <div><h2 id="va-title">How to cite</h2><button type="button" id="va-close">Close</button></div>
+    <label for="va-format">Format</label>
+    <select id="va-format">
+      <option>BibTeX</option><option>APA</option><option>MLA</option><option>Chicago</option>
+    </select>
+    <p id="va-apa" hidden>Macauley, M. (2026). <i>Split Exact Sequences. Visual Algebra</i>. https://visual-algebra.github.io/split-exact/</p>
+    <p id="va-mla" hidden>Macauley, Matthew. <i>Split Exact Sequences. Visual Algebra</i>, 2026. https://visual-algebra.github.io/split-exact/.</p>
+    <p id="va-chicago" hidden>Macauley, Matthew. “Split Exact Sequences. Visual Algebra.” 2026. https://visual-algebra.github.io/split-exact/.</p>
+    <pre id="va-bib">@misc{macauleySplitExactSequences,
+  author = {Macauley, Matthew},
+  title = {{Split Exact Sequences. Visual Algebra}},
+  year = {2026},
+  howpublished = {Visual Algebra web apps. \url{https://visual-algebra.github.io/split-exact/}}
+}</pre>
+    <button type="button" data-va-copy="va-bib">Copy BibTeX</button>
+    <span role="status"></span>
+    <small>The CC BY-NC 4.0 license covers Matthew Macauley’s original educational materials, including text, diagrams and images across these apps and on the <a href="https://www.math.clemson.edu/~macaule/visualalgebra/index.html">Visual Algebra course site</a>. The license excludes software and third-party content, though attribution is encouraged when using the software. When sharing materials under this license, credit the author, link to the source and license, and indicate any changes.</small>
+  </dialog>
+  <script>
+    (() => {
+      const box = document.getElementById('va-cite');
+      const status = box.querySelector('[role=status]');
+      document.getElementById('va-open').onclick = () => {
+        format.value = 'BibTeX';
+        format.onchange();
+        box.showModal();
+      };
+      document.getElementById('va-close').onclick = () => box.close();
+      const format = document.getElementById('va-format');
+      const copy = box.querySelector('[data-va-copy]');
+      format.onchange = () => {
+        const formats = { BibTeX: 'va-bib', APA: 'va-apa', MLA: 'va-mla', Chicago: 'va-chicago' };
+        for (const id of Object.values(formats)) {
+          document.getElementById(id).hidden = id !== formats[format.value];
+        }
+        copy.dataset.vaCopy = formats[format.value];
+        copy.textContent = 'Copy ' + format.value;
+        status.textContent = '';
+      };
+      for (const button of box.querySelectorAll('[data-va-copy]')) {
+        button.onclick = async () => {
+          const source = document.getElementById(button.dataset.vaCopy);
+          try {
+            await navigator.clipboard.writeText(source.textContent);
+            status.textContent = 'Copied';
+          } catch {
+            const range = document.createRange();
+            range.selectNodeContents(source);
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+            status.textContent = 'Text selected. Use your device’s Copy command.';
+          }
+        };
+      }
+    })();
+  </script>
 </body></html>

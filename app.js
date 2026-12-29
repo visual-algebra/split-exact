@@ -4,10 +4,10 @@ const {group,choices,sequence,extensions,inside,len,Diagrams}=Split;
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
 const m=Diagrams.math, plain=Diagrams.plain;
 const main=$('main'),dialog=$('dialog');
-const tabs={home:'Home',explore:'Explore',examples:'Examples',products:'Products',extensions:'Extensions',equivalence:'Extension equivalence'};
+const tabs={home:'Home',explore:'Explore',examples:'Examples',products:'Products',extensions:'Extensions',equivalence:'Equivalence'};
 const examples=[
   ['D6','thirds','Three copies of the quotient','Right-split','Drop the Klein four group onto any of its three conjugate complements.'],
-  ['C6xC2','h4','Two backwards maps','Left- and right-split','See the kernel again as a quotient, then follow the right splitting.','left'],
+  ['C6xC2','h4','Two backwards maps','Left-split and right-split','See the kernel again as a quotient, then follow the right splitting.','left'],
   ['D6','sides','One kernel, two kinds of complements','Direct and semidirect','Compare the central half-turn with any of three reflections.','both','center'],
   ['Q8','center','A missing Klein four group','Non-split','The quotient has no isomorphic subgroup in the middle group.'],
   ['D4','center','Two copies, neither a complement','Non-split','Both Klein four subgroups contain the kernel.'],
@@ -23,6 +23,7 @@ const examples=[
   ['D3xC3','h5','Two factors of different orders','Direct product','Retract onto the triangle group, then swap the factors.','both'],
   ['A4xC2','h1','Retract onto the tetrahedral group','Direct product','Which subgroup does the retraction send to the identity?','left'],
   ['C12xC2','h6','Cyclic factors of orders six and four','Direct product','Find a cyclic complement even though the factor orders share a divisor.','both'],
+  ['A4xC3','h12','A complement of order nine','Right-split','Which elements of the complement fix every element of the Klein four-group?'],
   ['C8dotC4','rot','A cyclic quotient without a section','Non-split','Test the subgroups of order four against the cyclic kernel of order eight.']
 ];
 const expanded=new Set();
@@ -31,7 +32,7 @@ main.addEventListener('toggle',e=>{
   const list=e.target.dataset.list;
   if(list)expanded[e.target.open?'add':'delete'](list);
 },true);
-const initial={D6:'thirds',C6xC2:'h4',D4:'center',Q8:'center',C4rtC4:'h13'};
+const initial={A4xC3:'h12',D6:'thirds',C6xC2:'h4',D4:'center',Q8:'center',C4rtC4:'h13'};
 let rtl=false,page='explore',S,mode,types=true,normal=false,classes=false,one=true,quiz=false,run=0;
 let productKey='D6',grouping='aut',dual=false,paired=false;
 let limit=12,latticeWidth=100;
@@ -42,7 +43,7 @@ const toggle=(key,title,checked)=>`<label class="switch"><input type="checkbox" 
 const seg=(key,options,value)=>`<div class="seg">${options.map(([k,text,reason])=>btn(key+':'+k,text,'',`aria-pressed="${k===value}" ${reason?`disabled title="${reason}"`:''}`)).join('')}</div>`;
 const groups=()=>choices.map(e=>[e.key,`${m(e.type)} <small> · Order ${e.size}</small>`]);
 const count=(n,s)=>n+' '+s+(n===1?'':'s');
-const status=s=>s.normals.length?'Left- and right-split':s.h?'Right-split only':'Non-split';
+const status=s=>s.normals.length?'Left-split and right-split':s.h?'Right-split only':'Non-split';
 const kernel=(key,id)=>{const g=group(key);return g.normals.find(k=>k.id===(id||initial[key]))||g.normals[0]};
 function href(g,n,h,mode){return '#explore/'+[g.key,n.id,h?.id||'-',mode||''].join('/')}
 function route(){
@@ -61,8 +62,16 @@ function route(){
   }
   dialog.close();render();window.scrollTo(0,0);
 }
+const navIcons={
+  home:'M3 10 12 2l9 8v11h-6v-8H9v8H3z',
+  explore:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M17 7l-3 7-7 3 3-7z',
+  examples:'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',
+  products:'M3 5L21 19V5L3 19',
+  extensions:'M2 12h20m-5-5 5 5-5 5M2 12a3 3 0 1 1 3-3',
+  equivalence:'M3 8h18l-5-5m5 13H3l5 5'
+};
 function drawNav(){
-  $('nav').innerHTML=Object.entries(tabs).map(([k,v])=>`<a href="${k==='explore'&&S?href(S.g,S.n,S.h,mode):'#'+k}" ${page===k?'aria-current="page"':''}>${v}</a>`).join('');
+  $('nav').innerHTML=Object.entries(tabs).map(([k,v])=>`<a href="${k==='explore'&&S?href(S.g,S.n,S.h,mode):'#'+k}" ${page===k?'aria-current="page"':''}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${navIcons[k]}"/></svg>${v}</a>`).join('');
 }
 function render(){
   ++run;drawNav();
@@ -71,6 +80,12 @@ function render(){
   if(page==='explore'){
     history.replaceState(null,'',href(S.g,S.n,S.h,mode));
     wireLattice();
+    const animateButton=$('[data-act=animate]');
+    if(animateButton){
+      const controls=animateButton.parentElement;
+      AnimationExport.bind(controls,exportSplitting);
+      animateButton.after(controls.lastElementChild);
+    }
   }
 }
 function update(n,h,v){
@@ -82,13 +97,14 @@ function update(n,h,v){
 const lab=(g,k)=>m(g.nameOf(k))+' <span class="soft">'+m('≅ '+k.type)+'</span>';
 function arrow(sym,back){
   const symName={π:'projection',ι:'inclusion',β:'section',α:'retraction'};
-  return `<button class="mini-arrow" data-map="${back||sym}" aria-label="Inspect ${symName[sym]}${back?' and '+symName[back]:''}">
+  return `<button class="mini-arrow map-${sym}" data-map="${back||sym}" aria-label="Inspect ${symName[sym]}${back?' and '+symName[back]:''}">
     <span>${sym}</span><svg viewBox="0 0 78 42"><path d="M8 13H72m-8 -4 8 4-8 4 ${sym==='π'?'M58 9l8 4-8 4':'M8 13a4 4 0 1 1 0 -8'}"/>
-    ${back?'<path class="back" d="M72 21Q39 45 7 21M9 28l-2 -7 8 -1"/>':''}</svg>${back?`<b>${back}</b>`:''}</button>`;
+    ${back?'<path class="back" d="M72 21Q39 36 7 21M11 28l-4 -7 8 -2"/>':''}</svg>${back?`<b>${back}</b>`:''}</button>`;
 }
 function inline(s,v){
   const {g,n,q}=s;
-  return `<div class="inline math"><i>1</i><i>⟶</i>${m(n.type)}${arrow('ι',v==='left'||v==='both'?'α':'')}${m(g.type)}${arrow('π',v==='right'||v==='both'?'β':'')}${m(q.type)}<i>⟶</i><i>1</i></div>`;
+  const endArrow='<svg class="end-arrow" viewBox="0 0 64 16" aria-label="to"><path d="M1 8H61m-10 -5 10 5-10 5"/></svg>';
+  return `<div class="inline math">${m('1')}${endArrow}${m(n.type)}${arrow('ι',v==='left'||v==='both'?'α':'')}${m(g.type)}${arrow('π',v==='right'||v==='both'?'β':'')}${m(q.type)}${endArrow}${m('1')}</div>`;
 }
 const factorName=t=>/[×⋊∘≀]/.test(t)?'('+t+')':t;
 const result=(s)=>m(s.g.type+' ≅ '+factorName(s.n.type)+(s.h.normal?' × ':' ⋊ ')+factorName(s.h.type));
@@ -163,31 +179,41 @@ function productHighlights(){
   const link=({key,type,size})=>`<a href="#products/${key}" ${page==='products'&&key===productKey?'aria-current="page"':''}>
     <span>${m(type)}<small>Order ${size}</small></span><span class="badge">${GalleryIndex[key].semidirect} ways →</span></a>`;
   return `<section class="sheet highlights"><h2>One group, many semidirect products</h2>
-    <p>Choose a group to compare its decompositions. We count only nontrivial actions. Two decompositions count as one if an automorphism sends both factors of one to the corresponding factors of the other.</p>
+    <p>Choose a group to compare its decompositions. Counts exclude direct products. Two decompositions count as one if an automorphism sends both factors of one to the corresponding factors of the other.</p>
     <div class="products-list">${featured.map(k=>link(candidates.find(e=>e.key===k))).join('')}</div>
     <details ${disclosure("groups")}><summary>More groups with at least three decompositions (${rest.length})</summary>
       <div class="products-list">${rest.map(link).join('')}</div></details></section>`;
+}
+function productNote(g,n,h){
+  if(h.normal)return 'Direct product';
+  // The kernel of H → Aut(N) is the centralizer of N in H.
+  const fixed=g.find(h.members.filter(x=>n.gens.every(y=>g.mul(x,y)===g.mul(y,x))));
+  const action=len(fixed)===1?'Faithful action':'Kernel of the action '+m(g.nameOf(fixed)+' ≅ '+fixed.type);
+  return action+' · '+count(h.conjugates.length,'conjugate complement');
 }
 function productView(){
   const g=group(productKey);
   let options;
   if(grouping==='aut')options=g.decompositionOrbits();
-  else options=(grouping==='class'?g.productClasses:g.complements.map(p=>[p])).filter(([[n,h]])=>
+  else options=g.productClasses.filter(([[n,h]])=>
     !h.normal||len(n)>len(h)||len(n)===len(h)&&n.id<h.id);
-  const rows=options.flatMap(o=>{
-    const [n,h]=o[0];
-    return paired&&h.normal?[[n,h],[h,n]]:[[n,h]];
-  });
+  const rows=options.slice(0,limit).map(o=>o[0]);
   const direct=options.filter(([[,h]])=>h.normal).length;
+  const reversed=rows.flatMap(([n,h],i)=>h.normal?[[h,n,i+1]]:[]);
+  const grid=list=>`<section class="grid ${rows.length===4?'four':''}">${list.map(([n,h,original],i)=>{
+    const s=sequence(g,n,h.id);
+    const note=original?'Factors reversed from #'+original:productNote(g,n,h);
+    return card(s,'<span class="product-number">'+(original?'#'+original+'′':'#'+(i+1))+'</span> '+result(s),note,{product:true,dual});
+  }).join('')||'<p>No nontrivial product decomposition exists.</p>'}</section>`;
   return title('Product gallery','Blue traces the normal factor. Red traces a complement and the quotient above the kernel. Select a card to inspect the backwards maps.')+
-    `<div class="sheet toolbar">${pick('product',groups(),g.key,'Group '+m('G'))}${seg('grouping',[['aut','Up to automorphism'],['class','Up to conjugacy'],['all','All pairs']],grouping)}${toggle('dual','Both quotients',dual)}${toggle('paired','Dual views',paired)}</div>
-    <div class="row note">${count(options.length,'decomposition')} · ${options.length-direct} semidirect with nontrivial action · ${direct} direct</div>
-    <section class="grid ${rows.length===4?'four':''}">${rows.slice(0,limit).map(([n,h])=>{
-      const s=sequence(g,n,h.id);
-      const note=h.normal?'Direct product':grouping==='all'?'Nontrivial action':
-        'Nontrivial action · '+count(h.conjugates.length,'conjugate complement');
-      return card(s,result(s),note,{product:true,dual});
-    }).join('')||'<p>No nontrivial product decomposition exists.</p>'}</section>${rows.length>limit?btn('more','Show more ('+(rows.length-limit)+' remaining)'):''}`+productHighlights();
+    `<div class="sheet toolbar">${pick('product',groups(),g.key,'Group '+m('G'))}${seg('grouping',[['aut','Up to automorphism'],['class','Up to conjugacy']],grouping)}${direct?toggle('dual','Both quotients',dual)+toggle('paired','Dual views',paired):''}</div>
+    <div class="row note">${count(options.length,'decomposition')} · ${options.length-direct} semidirect · ${direct} direct
+      ${reversed.length?`<a href="#duals" data-act="duals" ${paired?'':'hidden'}>See ${count(reversed.length,'reversed view')} ↓</a>`:''}</div>
+    ${grid(rows)}${options.length>limit?btn('more','Show more ('+(options.length-limit)+' remaining)'):''}
+    ${reversed.length?`<section id="duals" ${paired?'':'hidden'}>
+      <h2>Direct products with factors reversed</h2>
+      <p>Each primed number matches the original card above. The two factors exchange roles as kernel and complement.</p>
+      ${grid(reversed)}</section>`:''}`+productHighlights();
 }
 const unique=xs=>[...new Set(xs)];
 function extensionView(){
@@ -213,7 +239,7 @@ function extensionView(){
     rows=rows.map(r=>r.key==='C2x3'?{...r,id:'h13'}:r)
       .sort((a,b)=>order.indexOf(a.key)-order.indexOf(b.key));
   }
-  return title('Extensions','Each card represents one orbit of normal subgroups under automorphisms of the middle group. Different choices of maps are explored separately in Extension equivalence.')+
+  return title('Extensions','Each card represents one orbit of normal subgroups under automorphisms of the middle group. Different choices of maps are explored separately in Equivalence.')+
    `<div class="sheet toolbar">${seg('fixed',[['nq','Fix N and Q'],['g','Fix G'],['gq','Fix G and Q']],fixed)}${selectors}</div>
     <p class="note">${count(rows.length,'kernel orbit')} · Searching ${choices.length} middle groups from Small Group Explorer.</p>
     <section class="grid ${rows.length===4?'four':''}">${rows.map(({key,id,size})=>{
@@ -233,7 +259,7 @@ function equivalenceView(){
       <div class="cosets">${o.cosets.map((xs,j)=>`<div><b>${m(name(j))}</b>${xs.map(x=>`<span class="coset c${Math.min(...xs)}">${m(g.wordAt(x))}</span>`).join('')}</div>`).join('')}</div>
       <div class="mapline">${g.gens.map(x=>`${m(g.wordAt(x))} ↦ ${m(name(o.pi[x]))}`).join(' &nbsp;·&nbsp; ')}</div></article>`;
   }
-  return title('Extension equivalence',`Fix ${m('N=C_2')} and ${m('Q=V_4')}. Compare two short exact sequences with the same middle group. Can an automorphism σ of ${m('G')} make π′ ∘ σ = π while taking one inclusion to the other?`)+
+  return title('Equivalence',`Fix ${m('N=C_2')} and ${m('Q=V_4')}. Compare two short exact sequences with the same middle group. Can an automorphism σ of ${m('G')} make π′ ∘ σ = π while taking one inclusion to the other?`)+
    `<section class="sheet toolbar">${pick('equiv',keys.map(k=>[k,m(group(k).type)]),equiv,'Middle group '+m('G'))}${inline({g,n:a.n,q:{type:'V_4'}},'exact').replaceAll('data-map=','disabled data-static=')}<strong>${count(maps.length,'map')} · ${classes.length} ${classes.length===1?'class':'classes'}</strong></section>
    <div class="twins">${table(a,0)}${table(b,1)}</div>
    <section class="sheet detail"><h2>${witness?'Equivalent':'Inequivalent'}</h2>
@@ -334,21 +360,24 @@ function wireLattice(){
     };
   }
 }
-async function animate(){
-  const id=++run;
-  const {g,h,n,upper,beta}=S;
-  const layer=$('.motion'),btn=$('[data-act=animate]');
-  const original=$('#hint').innerHTML;
-  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  btn.textContent='Stop';btn.dataset.act='stop';
-  layer.classList.add('moving');
+// Playback and downloads use the same timeline. Only live playback
+// shortens the stages for a reduced-motion preference.
+function splittingTimeline(svg,hint){
+  const {g,h,n,upper,beta,alpha,q}=S;
+  const layer=svg.querySelector('.motion');
+  const stages=[];
+  if(mode!=='right')stages.push({part:'G',from:g.subgroups.filter(k=>inside(h,k)),to:alpha,target:'N',
+    message:'The quotient above '+m(g.nameOf(h))+' maps onto '+m(n.type)+' by α.'});
+  if(mode!=='left')stages.push(
+    {part:'G',from:upper,to:k=>k,target:'Q',message:'Project the interval above '+m(g.nameOf(n))+' onto '+m(q.type)+' by π.'},
+    {part:'Q',from:upper,to:beta,target:'G',message:'The section β places a copy of the quotient at '+m(g.nameOf(h))+'.'});
   const pos=el=>{const {e,f}=el.transform.baseVal.getItem(0).matrix;return [e,f]};
-  function move(part,from,to,message,target){
+  function prepare({part,from,to,message,target}){
     const points=new Map();
-    $('#hint').innerHTML=message;
+    hint.innerHTML=message;
     layer.replaceChildren();
     for(const k of from){
-      const src=$(`[data-site="${part}:${k.id}"]`),dest=$(`[data-site="${target}:${to(k).id}"]`);
+      const src=svg.querySelector(`[data-site="${part}:${k.id}"]`),dest=svg.querySelector(`[data-site="${target}:${to(k).id}"]`);
       const copy=(part==='G'?dest:src).cloneNode(true);
       copy.removeAttribute('tabindex');copy.removeAttribute('data-site');copy.classList.remove('linked');
       copy.querySelector('text,circle').setAttribute('fill',Figures.color.h);
@@ -362,34 +391,56 @@ async function animate(){
       line.setAttribute('stroke',Figures.color.h);line.setAttribute('stroke-width',3);
       layer.prepend(line);edges.push([line,points.get(k.id),points.get(t)]);
     }
-    return new Promise(resolve=>{
-      const start=performance.now();
-      function frame(now){
-        if(id!==run)return resolve();
-        const t=Math.min(1,(now-start)/(reduce?700:1800));
-        const z=reduce?1:(1-Math.cos(Math.PI*Math.min(1,t*1.23)))/2;
-        for(const p of points.values()){
-          p.xy=p.a.map((x,i)=>x+(p.b[i]-x)*z);
-          p.copy.setAttribute('transform',`translate(${p.xy})`);
-        }
-        for(const [line,a,b] of edges)[...a.xy,...b.xy].forEach((x,i)=>line.setAttribute(['x1','y1','x2','y2'][i],x));
-        if(t===1)resolve();else requestAnimationFrame(frame);
+    return z=>{
+      for(const p of points.values()){
+        p.xy=p.a.map((x,i)=>x+(p.b[i]-x)*z);
+        p.copy.setAttribute('transform',`translate(${p.xy})`);
       }
-      requestAnimationFrame(frame);
-    });
+      for(const [line,a,b] of edges)[...a.xy,...b.xy].forEach((x,i)=>line.setAttribute(['x1','y1','x2','y2'][i],x));
+    };
   }
-  if(mode!=='right')await move('G',g.subgroups.filter(k=>inside(h,k)),S.alpha,'The quotient above '+m(g.nameOf(h))+' maps onto '+m(n.type)+' by α.','N');
-  if(id!==run)return;
-  if(mode!=='left'){
-    await move('G',upper,k=>k,'Project the interval above '+m(g.nameOf(n))+' onto '+m(S.q.type)+' by π.','Q');
+  let index=-1,paint;
+  return {duration:stages.length*1800,draw(progress,reduce=false){
+    const time=progress*stages.length;
+    const next=Math.min(Math.floor(time),stages.length-1);
+    if(index!==next){index=next;paint=prepare(stages[index])}
+    paint(reduce?1:(1-Math.cos(Math.PI*Math.min(1,(time-index)*1.23)))/2);
+  }};
+}
+function exportSplitting(){
+  // Render at a fixed width independent of scrolling, zoom and screen size.
+  const box=document.createElement('div');
+  box.style.cssText='position:fixed;left:-10000px;top:0;width:1200px;pointer-events:none';
+  box.inert=true;
+  const svg=$('.workspace .lattice').cloneNode(true),hint=document.createElement('div');
+  svg.querySelector('.motion').replaceChildren();
+  svg.querySelectorAll('.linked,.tested').forEach(el=>el.classList.remove('linked','tested'));
+  hint.style.cssText='font:22px/1.6 system-ui;text-align:center;padding:8px';
+  box.append(svg,hint);document.body.append(box);
+  const timeline=splittingTimeline(svg,hint);
+  const name={left:'Left splitting',right:'Right splitting',both:'Both splittings'}[mode];
+  return {name:name+' · '+plain(S.n.type+' ↪ '+S.g.type+' ↠ '+S.q.type),duration:timeline.duration,
+    frame(t){timeline.draw(t);return AnimationExport.snapshot([svg],[hint])},
+    restore(){box.remove()}};
+}
+function animate(){
+  const id=++run,layer=$('.motion'),btn=$('[data-act=animate]'),hint=$('#hint');
+  const original=hint.innerHTML,timeline=splittingTimeline(layer.ownerSVGElement,hint);
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const duration=timeline.duration*(reduce?700/1800:1);
+  btn.textContent='Stop';btn.dataset.act='stop';
+  layer.classList.add('moving');
+  const start=performance.now();
+  function frame(now){
     if(id!==run)return;
-    await move('Q',upper,beta,'The section β places a copy of the quotient at '+m(g.nameOf(h))+'.','G');
-  }
-  if(id===run){
+    const progress=Math.min(1,(now-start)/duration);
+    timeline.draw(progress,reduce);
+    if(progress<1)return requestAnimationFrame(frame);
     layer.replaceChildren();layer.classList.remove('moving');
-    $('#hint').innerHTML=original;
+    hint.innerHTML=original;
     btn.dataset.act='animate';btn.innerHTML='<span class="play"></span> Replay';
   }
+  requestAnimationFrame(frame);
 }
 document.addEventListener('input',e=>{
   if(!e.target.matches('.width-control input'))return;
@@ -415,7 +466,10 @@ document.addEventListener('change',e=>{
     case 'classes':classes=checked;break;
     case 'product':limit=12;productKey=value;history.replaceState(null,'','#products/'+value);break;
     case 'dual':dual=checked;break;
-    case 'paired':paired=checked;break;
+    case 'paired':
+      paired=checked;
+      for(const el of $$('#duals,[data-act=duals]'))el.hidden=!paired;
+      return;
     case 'nType':nType=value;break;
     case 'gKey':gKey=value;break;
     case 'qType':qType=value;break;
@@ -446,6 +500,7 @@ document.addEventListener('click',e=>{
       break;
     case 'labels':types=v==='type';break;
     case 'more':limit+=12;break;
+    case 'duals':e.preventDefault();$('#duals').scrollIntoView({block:'start'});return;
     case 'grouping':limit=12;grouping=v;break;
     case 'fixed':fixed=v;break;
     case 'compare':pair[1]=+v;break;
@@ -487,7 +542,7 @@ document.addEventListener('click',e=>{
       const definitions={Abelian:'The kernel is abelian.',Central:'Every element of the kernel commutes with every element of the middle group.',Stem:'The kernel lies in both the center and the commutator subgroup.',Simple:'In Visual Algebra, a simple extension has a simple quotient.'};
       show(v+' extension',`<p>${definitions[v]}</p><p>${S.traits[v]?'Yes':'No'} for this sequence. ${m('N ≅ '+S.n.type)}, ${m('Q ≅ '+S.q.type)}.</p><p>Center ${m('Z(G) = '+S.g.nameOf(S.g.center))} &nbsp;·&nbsp; Commutator ${m('G′ = '+S.g.nameOf(S.g.derived))}</p>`);return;
     }
-    case 'help':show('How to use',`<h3>Build a short exact sequence</h3><p>Choose a middle group and a proper nontrivial normal subgroup. Click a normal subgroup in the middle lattice to change the kernel. Each outer lattice is aligned with its corresponding interval. Click the width percentage to restore the book layout.</p><h3>Look for a splitting</h3><p>Choose a complement or click a nonnormal complement. Turn off “One per conjugacy class” to see every choice. A normal complement gives a left splitting. Selecting Left splitting or Both automatically uses a normal complement.</p><h3>Follow the maps</h3><p>Hover over a subgroup to follow it across the diagram. Click a map or Inspect maps for its values. Select Find a complement to test a candidate yourself.</p><h3>Compare extensions</h3><p>The product gallery compares pairs of factors. The extensions gallery compares kernels up to automorphism. Extension equivalence keeps the endpoint groups fixed and compares individual maps.</p>`);return;
+    case 'help':show('How to use',`<h3>Build a short exact sequence</h3><p>Choose a middle group and a proper nontrivial normal subgroup. Click a normal subgroup in the middle lattice to change the kernel. Each outer lattice is aligned with its corresponding interval. Click the width percentage to restore the book layout.</p><h3>Look for a splitting</h3><p>Choose a complement or click a nonnormal complement. Turn off “One per conjugacy class” to see every choice. A normal complement gives a left splitting. Selecting Left splitting or Both automatically uses a normal complement.</p><h3>Follow the maps</h3><p>Hover over a subgroup to follow it across the diagram. Click a map or Inspect maps for its values. Select Find a complement to test a candidate yourself.</p><h3>Save an animation</h3><p>Choose Export beside Animate to save the full splitting as a looping GIF or, when supported, an MP4 video. Both includes the retraction, projection and section.</p><h3>Compare extensions</h3><p>The product gallery compares pairs of factors. The extensions gallery compares kernels up to automorphism. Equivalence keeps the endpoint groups fixed and compares individual maps.</p>`);return;
     default:return;
   }
   render();

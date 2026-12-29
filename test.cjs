@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const summary=require('./catalog-index.cjs'),index=require('./catalog-index');
 const {entries,choices,group,sequence,len,inside,extensions,kernelClasses}=require('./model');
 assert.deepEqual(choices.map(e=>e.key),entries.filter(e=>group(e.key).normals.length).map(e=>e.key));
-assert.equal(Object.values(index).filter(row=>row.semidirect>=3).length,20);
+assert.equal(Object.values(index).filter(row=>row.semidirect>=3).length,21);
 let kernels=0,sections=0,retractions=0;
 for(const {key} of choices){
   const g=group(key);

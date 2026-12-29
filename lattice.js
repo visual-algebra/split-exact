@@ -3,7 +3,7 @@
 const Figures=(()=>{
   const {inside,len,Diagrams:D}=Split;
   const math=(s)=>D.typeset(s,true);
-  const edgeInk={n:"#0000ff",q:"#ff0000",h:"#c06af5",a:"#a032bf"};
+  const edgeInk={n:"#0000ff",q:"#ff0000",h:"#a52aed",a:"#a032bf"};
   const color={n:'#095be7',q:'#e83636',h:'#9028d9',a:'#a826ba',off:'#929ea6',ink:'#203943'};
   const weight=s=>[...s.replace(/[_^](\d+)/g,'$1')].reduce((w,c)=>w+('⟨⟩  ,'.includes(c)?.31:'ilf1'.includes(c)?.43:'GVDQH×'.includes(c)?.82:.56),0);
   const svgText=(x,y,s,size=25,fill='currentColor',extra='')=>`<text class="math" x="${x}" y="${y+size*.28}" text-anchor="middle" font-size="${size}" fill="${fill}" ${extra}>${math(s)}</text>`;
@@ -32,6 +32,14 @@ const Figures=(()=>{
       set('G rot sides corners thirds e',[536,408,472,536,408,536]);
       set('center f r4f r2f r3f rf r5f',[536,575,614,653,692,737,782]);
       set('v0 v1 v2',[692,737,782]);
+    }else if(g.key==='A4xC3'){
+      level([0,3,4,5,6,7,8,10]);
+    }else if(g.key==='C6xC3'){
+      // Align corresponding C6 and C3 subgroups between the two factors.
+      set('G h1 h10 e',[544,814,386,656]);
+      set('rot h3 h4 h5',[480,550,620,690]);
+      set('h6 h7 h8 h9',[510,580,650,720]);
+      level([0,1.15,1.35,2.65,2.85,4]);
     }else if(g.key==='C6xC2'){
       set('G rot h2 h3 h4 h5 h6 h7 h8 e',[600,625,700,775,500,700,425,500,575,600]);
     }else if(g.key==='Q8'){
@@ -56,6 +64,38 @@ const Figures=(()=>{
     }
     const ret={pts,height};shapes.set(g,ret);return ret;
   }
+  // Place each conjugacy class in its own interval. Reserve wider slots
+  // for product labels, and leave space between the dashed outlines.
+  function cubeExtension(g,pts,factor){
+    const slots={};
+    const scale=Math.min(1.08,1+(factor-1)*.45);
+    function row(mid,bands){
+      const groups=bands.map(([rep,step])=>({
+        step:step*scale,
+        members:g.subgroups.filter(k=>k.rep===rep).sort((a,b)=>pts[a.id].x-pts[b.id].x)
+      }));
+      const gap=13;
+      const span=groups.reduce((w,c)=>w+c.step*c.members.length,0)+gap*(groups.length-1);
+      let x=mid-span/2;
+      for(const {step,members} of groups){
+        for(const k of members){
+          pts[k.id].x=x+step/2;
+          slots[k.id]=step;
+          x+=step;
+        }
+        x+=gap;
+      }
+    }
+    row(600,[['h3',65],['h2',65],['h1',118]]);
+    row(558,[['h4',106]]);
+    row(693,[['h8',53],['h7',61]]);
+    row(600,[['h27',30],['h28',29],['h20',22],['h19',52],['h18',22],['h14',22],['h12',22]]);
+    row(682,[['h31',30],['h35',33],['h36',35]]);
+    row(600,[['h53',17],['h52',17],['h51',17],['h50',17],['h49',17],['h46',17],['h43',17],['h63',17],['h62',17]]);
+    row(772,[['h74',43]]);
+    row(600,[['h91',26],['rot',26],['center',26],['h81',26],['h78',26]]);
+    return slots;
+  }
   function graph(S,opt={}){
     const {g,n,h,q,lower,upper}=S;
     const {types=true,mode='right',mini=false,preview=false,product=false,dual=false,normal=false,classes=false,quiz=false}=opt;
@@ -65,11 +105,15 @@ const Figures=(()=>{
     const factor=(opt.width||100)/100;
     const pitch=Math.min(factor*(types?1:g.key==='D6'?1.06:1.11),
       265/Math.max(...Object.values(base).map(p=>Math.abs(p.x-600))));
+    // Face the kernel toward the inclusion and the complement toward Q.
+    const mirror=(g.key==='C6xC3'&&n.id==='h1'||g.key==='S4xC2'&&n.id==='h27')&&!product;
     const pts=Object.fromEntries(Object.entries(base).map(([id,p])=>
-      [id,{x:600+(p.x-600)*pitch,y:p.y}]));
+      [id,{x:600+(p.x-600)*pitch*(mirror?-1:1),y:p.y}]));
+    const cube=g.key==='S4xC2'&&n.id==='h27'&&!mini;
+    const slots=cube?cubeExtension(g,pts,factor):{};
     const dense=g.subgroups.length>40;
     const roomyQ=g.key==='2I';
-    const xQ=roomyQ?1180:1021;
+    const xN=cube?140:174,xQ=roomyQ?1180:cube?1050:1021;
     const far=roomyQ?1450:1158;
     // Give the three two-generator labels more room inside the same footprint.
     if(g.key==='D6'&&!types){
@@ -84,7 +128,7 @@ const Figures=(()=>{
       if(left&&inside(h,k))return product?'n':mode==='both'?'a':'h';
       return 'off';
     };
-    const all=[],paths=[],outlines=[],labels=[];
+    const all=[],paths=[],outlines=[],backplates=[],labels=[];
     const mapNodes={G:{},N:{},Q:{}};
     function place(list,part,cx){
       const center=part==='G';
@@ -102,13 +146,13 @@ const Figures=(()=>{
         const y=pts[k.id].y;
         // The order-three subgroup of D3 sits beside its three reflections.
         if(part==='N'&&n.type==='D_3'&&k!==n&&k.id!=='e')x=len(k)===3?89:158+i*58;
-        if(part==='Q'&&q.type==='D_3'&&k!==n&&k.id!=='G')x=q.imageType(k)==='C_3'?936:1005+i*58;
+        if(part==='Q'&&q.type==='D_3'&&k!==n&&k.id!=='G')x=xQ+(q.imageType(k)==='C_3'?-85:-16+i*58);
         const type=part==='N'?n.type:q.type;
         if(!center&&type==='C_6'&&(part==='N'?k!==n&&k.id!=='e':k!==n&&k.id!=='G')){
           x=cx+((part==='N'?k.type:q.imageType(k))==='C_3'?-55:55);
         }
-        const gap=center?Math.min(205,...[row[i-1],row[i+1]].filter(Boolean).map(t=>Math.abs(x-pts[t.id].x))):count===1?144:dx;
-        const room=Math.max(1,gap-(center?5:4));
+        const gap=center&&slots[k.id]?slots[k.id]:center?Math.min(205,...[row[i-1],row[i+1]].filter(Boolean).map(t=>Math.abs(x-pts[t.id].x))):count===1?144:dx;
+        const room=Math.max(1,gap-(center&&cube?2:center?5:4));
         let name=types?k.type:g.nameOf(k);
         if(part==='Q'){
           const image=q.imageType(k);
@@ -116,8 +160,8 @@ const Figures=(()=>{
         }
         const role=center?roles(k):part==='Q'||k.id==='e'?'n':'q';
         const units=weight(name);
-        const target=preview?34:mini&&types&&g.subgroups.length<=20?31:sizeOf(g,types);
-        const size=Math.min(target,Math.max(9,room/(units*.77)));
+        const target=cube?(!center?26:count<=4?25:count<=12?22:count<=20?18:15):preview?34:mini&&types&&g.subgroups.length<=20?31:sizeOf(g,types);
+        const size=cube&&types?(center&&k.type==='C_2^3'?21:target):Math.min(target,Math.max(9,room/(units*.77)));
         const width=Math.min(units*size,room);
         const node={k,x,y,role,part,name,size,width,rx:width/2+5,ry:size*.65+2};
         // Dense rows can have up to 155 subgroups. Keep each node
@@ -132,7 +176,7 @@ const Figures=(()=>{
       }
     }
     place(g.subgroups,'G',0);
-    if(!mini){place(lower,'N',174);place(upper,'Q',xQ)}
+    if(!mini){place(lower,'N',xN);place(upper,'Q',xQ)}
     function endpoints(a,b){
       const end=(u,v)=>{
         const dx=v.x-u.x,dy=v.y-u.y,t=Math.min(.43,1/Math.hypot(dx/u.rx,dy/u.ry));
@@ -144,7 +188,7 @@ const Figures=(()=>{
       const v=mapNodes[u.part][id];if(!v)continue;
       const role=u.part==='G'?roles(u.k,v.k):u.part==='Q'?'n':'q';
       const [[x,y],[x2,y2]]=endpoints(u,v);
-      paths.push({role,html:`<line data-edge="${u.part}-${u.k.id}-${id}" x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="${edgeInk[role]||color.off}" stroke-width="${role==='off'?1.45:role==='h'?3.3:2.7}" opacity="${role==='off'?.64:1}"/>`});
+      paths.push({role,html:`<line data-role="${role}" data-edge="${u.part}-${u.k.id}-${id}" x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="${edgeInk[role]||color.off}" stroke-width="${role==='off'?1.45:role==='h'||role==='a'?3.3:2.4}" opacity="${role==='off'?.64:1}"/>`});
     }
     const seen=new Set();
     for(const u of all){
@@ -154,11 +198,12 @@ const Figures=(()=>{
         const members=k.conjugates.map(id=>mapNodes.G[id]);
         if((ring||classes)&&!seen.has(k.rep)){
           seen.add(k.rep);
-          const l=Math.min(...members.map(v=>v.x-v.width/2))-6;
-          const r=Math.max(...members.map(v=>v.x+v.width/2))+6;
+          const l=Math.min(...members.map(v=>v.x-v.width/2))-(cube?4:6);
+          const r=Math.max(...members.map(v=>v.x+v.width/2))+(cube?4:6);
           const ry=Math.max(...members.map(v=>v.ry))+2;
           const ink=ring?(k===n?color.n:product?color.q:color.h):'#96a5ae';
-          outlines.push(`<rect x="${l}" y="${y-ry}" width="${r-l}" height="${ry*2}" rx="${ry}" fill="none" stroke="${ink}" stroke-dasharray="5 4" stroke-width="1.4"/>`);
+          if(cube&&classes)backplates.push(`<rect x="${l}" y="${y-ry}" width="${r-l}" height="${ry*2}" rx="${ry}" fill="white" fill-opacity=".94"/>`);
+          outlines.push(`<rect x="${l}" y="${y-ry}" width="${r-l}" height="${ry*2}" rx="${ry}" fill="none" stroke="${ink}" stroke-dasharray="5 4" stroke-width="${cube&&!ring?1.65:1.4}"/>`);
         }
       }
       if(opt.thumbnail){
@@ -174,7 +219,8 @@ const Figures=(()=>{
         <rect x="${-u.rx}" y="${-u.ry+2}" width="${2*u.rx}" height="${2*u.ry-4}" rx="12" fill="${glow?'#d7f5e6':chosen?(product?'#fff0ef':'#f3e9ff'):'transparent'}"/>
         ${u.dot?`<circle r="${u.dot}" fill="${color[role]}"><title>${D.plain(desc)}</title></circle>`:svgText(0,0,name,size,color[role],extra)}</g>`);
     }
-    const lines=paths.sort((a,b)=>(b.role==='off')-(a.role==='off')).map(p=>p.html).join('');
+    const layer={off:0,n:1,q:1,h:2,a:2};
+    const lines=paths.sort((a,b)=>layer[a.role]-layer[b.role]).map(p=>p.html).join('');
     let arrows='';
     function arrow(start,end,s,where,ctrl,back=false){
       const ink=back?(s==='α'&&mode==='both'?color.a:color.h):color.ink;
@@ -182,7 +228,7 @@ const Figures=(()=>{
       const [x,y]=end,ang=180*Math.atan2(y-last[1],x-last[0])/Math.PI;
       const tip=`<path d="M-10 -4 L0 0 L-10 4" fill="none" stroke="${ink}" stroke-width="2.2"/>`;
       return `<g class="map-arrow" data-map="${s}" ${s&&!preview?`role="button" tabindex="0" aria-label="Inspect ${s}"`:''}>
-        <path d="M${start} ${ctrl?(ctrl.length===4?'C':'Q')+ctrl+' ':'L'}${end}" stroke="${ink}" fill="none" stroke-width="${back?2.6:2}" ${back?'stroke-dasharray="7 5"':''}/>
+        <path d="M${start} ${ctrl?(ctrl.length===4?'C':'Q')+ctrl+' ':'L'}${end}" stroke="${ink}" fill="none" stroke-width="${back?2.6:2}" ${back?'stroke-dasharray="8 6" stroke-linecap="round"':''}/>
         ${s==='ι'?`<path d="M${start} a6 6 0 1 1 0 -12" fill="none" stroke="${ink}" stroke-width="2"/>`:''}
         <g transform="translate(${x} ${y}) rotate(${ang})">${tip}${s==='π'?`<g transform="translate(-7 0)">${tip}</g>`:''}</g>
         ${s?svgText(...where,s,27,ink,'font-style="italic"'):''}</g>`;
@@ -191,9 +237,9 @@ const Figures=(()=>{
       const a=mapNodes.G[n.id],b=mapNodes.G.G,c=mapNodes.Q.G;
       const l=Math.min(...all.filter(v=>v.part==='G'&&v.y===yn).map(v=>v.x-v.rx));
       const bend=a.x-a.rx>l+3;
-      const end=l-14,start=174+mapNodes.N[n.id].rx+10,from=b.x+b.rx+18,to=c.x-c.rx-16;
-      if(!preview) arrows=svgText(42,bot,'C_1',26,color.q)+svgText(far,top,'C_1',26,color.n)+
-        arrow([71,bot],[145,bot],'')+arrow([xQ+c.rx+9,top],[far-30,top],'');
+      const end=l-14,start=xN+mapNodes.N[n.id].rx+10,from=b.x+b.rx+18,to=c.x-c.rx-16;
+      if(!preview) arrows=svgText(23,bot,'C_1',26,color.q)+svgText(far+19,top,'C_1',26,color.n)+
+        arrow([48,bot],[xN-29,bot],'')+arrow([xQ+c.rx+9,top],[far-8,top],'');
       arrows+=(bend?arrow([start,yn],[a.x-21,yn-21],'ι',[(start+a.x)/2,yn-56],[(start+a.x)/2,yn-62]):
           arrow([start,yn],[end,yn],'ι',[(start+end)/2,yn-22]))+
         arrow([from,top],[to,top],'π',[(from+to)/2,top-23]);
@@ -205,29 +251,49 @@ const Figures=(()=>{
         const under=all.some(v=>v.part==='G'&&v.y===t.y&&v.x>last);
         const tx=last+(under?-6:9);
         const ty=t.y+(under?24:4);
-        const sy=Math.max(top+41,Math.min(yn-18,t.y-33));
-        const sx=Math.min(973,...Object.values(mapNodes.Q).filter(u=>Math.abs(u.y-sy)<45).map(u=>u.x-u.rx-15));
-        if(g.key==='D6'&&n.id==='thirds'){
-          const middle=(953+tx)/2;
-          arrows+=arrow([953,t.y-30],[tx,t.y+1],'β',[middle+9,t.y+54],[956,t.y+36,middle,t.y+45],true);
-        }else if(under){
-          const gap=t.y+43;
-          arrows+=arrow([sx,sy],[tx,ty],'β',[929,sy+(ty-sy)*.79],[906,ty+85,tx+120,gap+6],true);
+        const sy=Math.max(top+34,Math.min(yn-22,t.y-52));
+        // Leave clearance from sloping edges as well as the row labels.
+        let sx=xQ-51;
+        for(const v of Object.values(mapNodes.Q)){
+          if(Math.abs(v.y-sy)<35)sx=Math.min(sx,v.x-v.rx-14);
+          for(const id of v.k.over){
+            const w=mapNodes.Q[id];
+            if(w&&w.y<=sy&&sy<=v.y)sx=Math.min(sx,v.x+(w.x-v.x)*(v.y-sy)/(v.y-w.y)-22);
+          }
+        }
+        if(cube){
+          const x=Math.min(sx,last+140),y=t.y+(under?52:-53);
+          const mid=(x+tx)/2;
+          arrows+=arrow([x,y],[tx,ty],'β',[mid+10,t.y+(under?78:26)],[mid+14,ty+(under?44:18)],true);
+        }else if(!under){
+          // Leave the quotient on its left and approach the class almost
+          // horizontally. Limit the sag when the two lattices are close.
+          const x=sx,y=sy;
+          const mid=(x+tx)/2,drop=ty-y;
+          const ctrl=[mid+Math.min(65,drop*.35),ty+Math.min(16,(x-tx)*.08)];
+          const label=g.key==='C6xC3'&&n.id==='h10'?[mid-12,(y+ty)/2-15]:
+            [(mid+ctrl[0])/2+6,(y+2*ctrl[1]+ty)/4+24];
+          arrows+=arrow([x,y],[tx,ty],'β',label,ctrl,true);
         }else{
-          const ctrl=[sx-6,ty+57];
-          arrows+=arrow([sx,sy],[tx,ty],'β',[(sx+2*ctrl[0]+tx)/4+10,(sy+2*ctrl[1]+ty)/4+23],ctrl,true);
+          const gap=t.y+43;
+          arrows+=arrow([sx,sy],[tx,ty],'β',[(sx+3*906+3*(tx+120)+tx)/8,(sy+3*(ty+85)+3*(gap+6)+ty)/8+23],[906,ty+85,tx+120,gap+6],true);
         }
       }
       if(left){
-        const sy=Math.max(top+29,yn-90);
-        arrows+=arrow([312,sy],[202,yn-32],'α',[246,sy-23],[228,sy-16],true);
+        // Span the same gap as the inclusion, above its highest point.
+        const y=Math.max(42,yn-(bend?84:61));
+        const x=Math.min(a.x-24,...Object.values(mapNodes.G)
+          .filter(u=>Math.abs(u.y-y)<30).map(u=>u.x-u.rx-14));
+        const mid=(x+start)/2,ey=yn-(bend?44:32);
+        const cy=Math.max(12,y-Math.min(52,(x-start)*.19));
+        arrows+=arrow([x,y],[start,ey],'α',[mid,Math.max(15,(y+2*cy+ey)/4-21)],[mid,cy],true);
       }
     }
     const xs=all.map(u=>u.x);
     const margin=types?45:70;
     const min=Math.min(380,...xs)-margin,max=Math.max(820,...xs)+margin;
     const box=preview?`${min} -6 ${max-min} ${height+12}`:mini?`${min} 0 ${max-min} ${height}`:`0 0 ${far+42} ${height}`;
-    return `<svg viewBox="${box}" class="lattice${dense?' dense':''}" aria-label="${D.plain(g.type)} ${mini?'subgroup lattice':'short exact sequence'}" ${mini||preview?'aria-hidden="true"':''}>${lines}${outlines.join('')}${arrows}${labels.join('')}<g class="motion" pointer-events="none"></g></svg>`;
+    return `<svg viewBox="${box}" class="lattice${dense?' dense':''}" aria-label="${D.plain(g.type)} ${mini?'subgroup lattice':'short exact sequence'}" ${mini||preview?'aria-hidden="true"':''}>${lines}${backplates.join('')}${arrows}${labels.join('')}<g pointer-events="none">${outlines.join('')}</g><g class="motion" pointer-events="none"></g></svg>`;
   }
   return {graph,sites,color};
 })();

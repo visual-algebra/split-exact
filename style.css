@@ -177,7 +177,7 @@ footer{color:var(--muted);font-size:13px;padding:0 0 26px}
  .detail{padding:16px}.links{gap:10px}
 }
 
-.lattice.dense line{stroke-width:1.2;opacity:.5}
+.lattice.dense line[data-role="off"]{stroke-width:1.1;opacity:.38}
 .lattice.dense .node text{stroke-width:4px}
 .wide .workspace .lattice.dense{height:auto;min-width:1850px}
 .workspace .inline{margin-bottom:8px}
@@ -262,3 +262,112 @@ details[open] summary{padding-bottom:10px}
  .workspace>.inline>*{flex:none}
 }
 .node:is(:hover,:focus-visible,.linked,.tested) circle{stroke:#d49426;stroke-width:2}
+
+.va-footer .va-author, .va-footer .va-social { display: flex; align-items: center; justify-content: center }
+    .va-footer .va-author { flex-wrap: wrap; gap: 4px 10px }
+    @media(min-width: 481px) { .va-footer .va-social { border-inline-start: 1px solid #afc2bf; padding-inline-start: 6px } }
+    .va-footer .va-social a { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 6px }
+    .va-footer .va-social a:hover { background: #e0ece9 }
+    .va-footer .va-social svg { flex: none }
+    @media(max-width: 980px) { .va-footer { justify-content: center } }
+    .va-footer .va-credit { line-height: 1.8 }
+    .va-footer .va-credit a, .va-footer #va-open { text-decoration: underline; text-underline-offset: 3px }
+    .va-footer #va-open { display: inline; background: none; color: #065b52; font: inherit; font-weight: 600; padding: 0; margin: 0 0 0 6px; border: 0; min-height: 0; cursor: pointer }
+    #va-cite { box-sizing: border-box; width: min(550px,94vw); max-height: 90vh; overflow: auto; margin: auto; padding: 22px; background: white; color: #182e37; border: 1px solid #cddad8; border-radius: 14px; font: 14px/1.5 system-ui,sans-serif; text-align: left }
+    #va-cite::backdrop { background: #102d3880 }
+    #va-cite div { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+    #va-cite h2 { margin: 0; font: 24px Georgia,serif }
+    #va-cite button { cursor: pointer; border: 1px solid #a8c6c1; border-radius: 7px; padding: 6px 10px; background: white; color: #065b52; font: 600 13px system-ui,sans-serif }
+    #va-cite button:hover { background: #e7f5f0 }
+    #va-cite p, #va-cite pre { margin: 12px 0; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text }
+    #va-format { margin-top: 12px; padding: 5px; color: inherit; font: inherit }
+    #va-cite pre { background: #f1f6f5; padding: 12px; border-radius: 8px; font: 13px/1.5 monospace }
+    #va-cite small { display: block; color: #475f68; margin-top: 12px; font-size: 13px }
+    .va-footer {
+      box-sizing: border-box;
+      width: min(92%, 1380px);
+      margin: 24px auto 0;
+      border-top: 1px solid #cddad8;
+      padding: 18px 0 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px 20px;
+      color: #536772;
+      font: 13px/1.6 system-ui, sans-serif;
+    }
+    .va-footer a { display: inline; font: inherit; color: #065b52; text-decoration: none; white-space: nowrap }
+    .va-footer a:hover, .va-footer a:focus-visible { text-decoration: underline; text-underline-offset: 3px }
+    .va-footer .va-links { display: inline; color: inherit; font: inherit; padding: 0; margin: 0; background: none }
+    .va-footer .va-links a + a { border-left: 1px solid #afc2bf; padding-left: 10px; margin-left: 10px }
+    .va-footer small { flex-basis: 100%; font-size: 12px }
+    .va-footer .va-paper { flex-basis: 100% }
+    .va-footer .va-paper span { display: block }
+    @media(min-width: 861px) { .va-footer strong { margin-inline-end: 8px } }
+    @media(max-width: 860px) {
+      .va-footer { justify-content: center; text-align: center }
+      .va-footer strong { display: block }
+      .va-footer .va-links a + a { padding-left: 6px; margin-left: 6px }
+    }
+.va-footer nav{border:0}
+.va-footer nav a{border-radius:0;padding:0}
+.va-footer nav a:hover{background:none}
+.end-arrow{width:2.3em;flex:none;stroke:currentColor;stroke-width:2;fill:none}
+.workspace .mini-arrow{width:92px}
+.workspace .map-π{width:112px}
+.workspace .mini-arrow svg{height:60px;max-width:none}
+.workspace .mini-arrow span{top:-19px}
+.workspace .mini-arrow b{top:38px}
+.workspace>.inline{min-height:90px}
+.product-number{font:600 13px system-ui;color:var(--teal);vertical-align:middle}
+#duals{border-top:2px solid #97c9bc;padding-top:16px;scroll-margin-top:10px}
+#duals p{color:var(--muted);margin:5px 0 14px}
+#duals .card{border-color:#79b8a9}
+@media(max-width:760px){
+ .workspace .mini-arrow{width:3em}
+ .workspace .map-π{width:3.6em}
+ .workspace .mini-arrow span{top:-6px}
+ .workspace .mini-arrow b{top:26px}
+ .end-arrow{width:1.8em}
+}
+.va-footer nav.va-links{width:auto;order:0;overflow:visible}
+
+/* Match the Isomorphism Theorems toolbar. */
+.mast{flex-wrap:wrap;gap:10px 14px;padding-block:10px}
+.menu,.menu nav,.guide-tools,.menu nav a{display:flex;align-items:center;gap:8px}
+.menu{margin-left:auto;max-width:100%;flex-wrap:wrap}
+.menu nav{order:0;width:auto;margin:0;overflow:visible;flex-wrap:wrap}
+.menu nav a,.menu .convention,.menu .link{font:550 14px/1.3 system-ui,sans-serif;color:#075f54;gap:6px;padding:8px 10px}
+.menu nav a,.menu .convention{border:1px solid #b7ceca;border-radius:8px;background:#fff}
+.menu nav a:hover,.menu .convention:hover{background:#f2f9f6}
+.menu nav [aria-current]{background:var(--mint);border-color:#99c8be}
+.menu .convention{margin:0;order:0}
+.menu .convention:after{content:"";width:7px;height:7px;transform:translateY(-2px) rotate(45deg);border:solid currentColor;border-width:0 1.6px 1.6px 0;margin-inline:3px}
+.menu .link{margin:0;padding-inline:5px}
+.workspace .toolbar .row{flex-wrap:wrap;justify-content:center;gap:9px}
+.menu,.menu nav,.guide-tools{gap:5px}
+.menu nav a,.menu .convention,.menu .link{font-size:13px;padding:8px 7px;gap:5px}
+@media(max-width:1430px){
+ .menu nav a:nth-child(n+5) svg{display:none}
+}
+@media(max-width:1360px){
+ .menu nav a:not(:first-child):not(:nth-child(4)) svg{display:none}
+}
+@media(max-width:1280px){
+ .menu{width:100%;justify-content:space-between}
+}
+@media(max-width:920px){
+ .menu,.menu nav{justify-content:center}
+ .menu nav{width:100%}
+ .menu nav a,.menu .convention,.menu .link{padding:7px;font-size:13px}
+}
+
+@media(max-width:640px){
+ .menu nav{display:grid;grid-template-columns:auto auto auto}
+ .menu nav a{justify-content:center}
+ .menu nav a:first-child svg{display:none}
+}
+@media(max-width:370px){
+ .menu nav{grid-template-columns:auto auto}
+}

@@ -103,7 +103,8 @@ const Figures=(()=>{
     const left=!!h?.normal&&!quiz&&(mode==='left'||mode==='both'||product&&dual);
     const {height,pts:base}=sites(g);
     const factor=(opt.width||100)/100;
-    const pitch=Math.min(factor*(types?1:g.key==='D6'?1.06:1.11),
+    const roomyQ=g.key==='2I';
+    const pitch=roomyQ?(mini?4:2.5)*factor:Math.min(factor*(types?1:g.key==='D6'?1.06:1.11),
       265/Math.max(...Object.values(base).map(p=>Math.abs(p.x-600))));
     // Face the kernel toward the inclusion and the complement toward Q.
     const mirror=(g.key==='C6xC3'&&n.id==='h1'||g.key==='S4xC2'&&n.id==='h27')&&!product;
@@ -112,9 +113,11 @@ const Figures=(()=>{
     const cube=g.key==='S4xC2'&&n.id==='h27'&&!mini;
     const slots=cube?cubeExtension(g,pts,factor):{};
     const dense=g.subgroups.length>40;
-    const roomyQ=g.key==='2I';
-    const xN=cube?140:174,xQ=roomyQ?1180:cube?1050:1021;
-    const far=roomyQ?1450:1158;
+    // Give the binary icosahedral lattice room for its fifteen order-four subgroups.
+    const extraWidth=roomyQ?493*(pitch-1):0;
+    if(roomyQ)for(const point of Object.values(pts))point.x+=extraWidth/2;
+    const xN=cube?140:174,xQ=roomyQ?1180+extraWidth:cube?1050:1021;
+    const far=roomyQ?1450+extraWidth:1158;
     // Give the three two-generator labels more room inside the same footprint.
     if(g.key==='D6'&&!types){
       pts.v0.x-=48*pitch;
@@ -164,7 +167,7 @@ const Figures=(()=>{
         // The italic V and its subscript fit naturally. SVG textLength
         // otherwise widens the glyphs in small gallery diagrams.
         const units=name==='V_4'?1.16:weight(name);
-        const target=cube?(!center?26:count<=4?25:count<=12?22:count<=20?18:15):preview?34:mini&&types&&g.subgroups.length<=20?31:sizeOf(g,types);
+        const target=roomyQ&&types?(mini?31:24):cube?(!center?26:count<=4?25:count<=12?22:count<=20?18:15):preview?34:mini&&types&&g.subgroups.length<=20?31:sizeOf(g,types);
         const size=name==='V_4'?Math.min(target,room/units):cube&&types?(center&&k.type==='C_2^3'?21:target):Math.min(target,Math.max(9,room/(units*.77)));
         const width=Math.min(units*size,room);
         const node={k,x,y,role,part,name,size,width,rx:width/2+5,ry:size*.65+2};
@@ -240,12 +243,10 @@ const Figures=(()=>{
     if(!mini){
       const a=mapNodes.G[n.id],b=mapNodes.G.G,c=mapNodes.Q.G;
       const l=Math.min(...all.filter(v=>v.part==='G'&&v.y===yn).map(v=>v.x-v.rx));
-      const bend=a.x-a.rx>l+3;
       const end=l-14,start=xN+mapNodes.N[n.id].rx+10,from=b.x+b.rx+18,to=c.x-c.rx-16;
       if(!preview) arrows=svgText(23,bot,'C_1',26,color.q)+svgText(far+19,top,'C_1',26,color.n)+
         arrow([48,bot],[xN-29,bot],'')+arrow([xQ+c.rx+9,top],[far-8,top],'');
-      arrows+=(bend?arrow([start,yn],[a.x-21,yn-21],'ι',[(start+a.x)/2,yn-56],[(start+a.x)/2,yn-62]):
-          arrow([start,yn],[end,yn],'ι',[(start+end)/2,yn-22]))+
+      arrows+=arrow([start,yn],[end,yn],'ι',[(start+end)/2,yn-22])+
         arrow([from,top],[to,top],'π',[(from+to)/2,top-23]);
       if(right){
         const t=mapNodes.G[h.id];
@@ -294,10 +295,10 @@ const Figures=(()=>{
           arrows+=arrow([u.x-u.rx-10,u.y],[start,yn-32],'α',[382,70],[380,44],true);
         }else{
           // Span the same gap as the inclusion, above its highest point.
-          const y=Math.max(42,yn-(bend?84:61));
+          const y=Math.max(42,yn-61);
           const x=Math.min(a.x-24,...Object.values(mapNodes.G)
             .filter(u=>Math.abs(u.y-y)<30).map(u=>u.x-u.rx-14));
-          const mid=(x+start)/2,ey=yn-(bend?44:32);
+          const mid=(x+start)/2,ey=yn-32;
           const cy=Math.max(12,y-Math.min(52,(x-start)*.19));
           arrows+=arrow([x,y],[start,ey],'α',[mid,Math.max(15,(y+2*cy+ey)/4-21)],[mid,cy],true);
         }

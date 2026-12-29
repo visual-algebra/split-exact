@@ -24,7 +24,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     assert.equal(await panel.locator(".starter:visible svg:has(circle)").count(),2+Number((await panel.locator("summary small").innerText()).slice(1,-1)));
   }
   const starterLinks=await p.locator('.starter').evaluateAll(list=>list.map(a=>a.hash));
-  assert.equal(new Set(starterLinks).size,19);
+  assert.equal(new Set(starterLinks).size,30);
   await p.locator('.topic summary').first().click();
   assert.equal(await p.locator(".topic details[open]").count(),2);
   await go('home');
@@ -139,14 +139,42 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   assert.equal(await p.locator('.card:has(a[href*="C6xC2/h4"]) '+redEdges).count(),2);
   const gallery=await p.locator('.card a').evaluateAll(list=>list.map(a=>a.hash));
   assert.deepEqual(gallery.sort(),starterLinks.sort());
+  await go('explore/D6/thirds');
+  const toggleGraph=()=>p.locator('.switch:has([data-key=cayley])').click();
+  await toggleGraph();
+  const lit=()=>p.locator('.cayley .emphasis[data-v]').count();
+  assert.equal(await p.locator('.cayley [data-v]').count(),12);
+  await p.locator('[data-factor=kernel]').hover();
+  assert.equal(await lit(),3);
+  assert.equal(await p.locator('[data-site="G:thirds"].linked').count(),1);
+  await p.locator('[data-factor=shared]').click();
+  await p.mouse.move(0,0);
+  assert.equal(await lit(),1);
+  await p.locator('[data-site="Q:G"]').hover();
+  assert.equal(await lit(),4);
+  await p.mouse.move(0,0);
+  assert.equal(await lit(),1);
+  await p.locator('[data-member=complement]').first().hover();
+  assert.equal(await lit(),4);
+  await go('explore/C9xC3/h4');
+  assert.equal(await p.locator('[data-factor=complement]').count(),0);
+  await go('explore/C9xC3/rot');
+  await p.locator('[data-factor=complement]').hover();
+  assert.equal(await lit(),3);
+  await toggleGraph();
   const count=await p.evaluate(()=>{
     let count=0;
     for(const {key} of Split.choices){
       const g=Split.group(key);
+      const graph=cayleyPanel(Split.sequence(g,g.normals[0]));
+      if(graph.includes('NaN')||graph.split('data-v=').length!==g.size+1)throw Error(key+' Cayley graph');
       for(const n of g.normals)for(const types of [true,false]){
         const s=Split.sequence(g,n);
         const svg=Figures.graph(s,{types,mode:s.retract?'both':'right',classes:true});
         if(/NaN|undefined|Infinity|textLength="-/.test(svg))throw Error(key+' '+n.id);
+        const inclusion=svg.match(/data-map="ι"[^>]*>\s*<path d="M([^,]+),([^ ]+) L([^,]+),([^"]+)"/);
+        if(!inclusion || inclusion[2]!==inclusion[4] || +inclusion[3]<=+inclusion[1])
+          throw Error('Expected a horizontal inclusion for '+key+' '+n.id);
         count++;
       }
     }

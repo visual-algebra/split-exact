@@ -390,3 +390,45 @@ details[open] summary{padding-bottom:10px}
 .extension-grid .card p .math{white-space:normal}
 @media(max-width:900px){.shadow-controls .switch:last-child{margin-left:0}}
 .sequence-key{font-size:20px;color:var(--ink)}
+
+/* Linked Cayley graph and exact sequence */
+.diagram-pair:not(.paired){display:contents}
+.diagram-pair.paired{display:grid;grid-template-columns:minmax(325px,32%) minmax(0,1fr);align-items:center;margin:10px 16px}
+.paired .scroll{margin:0}
+.workspace .paired .lattice{min-width:0}
+.wide .diagram-pair.paired{flex:1}
+.cayley{display:grid;justify-items:center;gap:8px;padding:10px 12px;border-right:1px solid var(--line);text-align:center;min-width:0}
+.factor-buttons{display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:center}
+.factor-buttons button{padding:5px 8px;font-size:15px;color:var(--tone);border-color:var(--tone)}
+[data-factor=kernel],[data-member=kernel]{--tone:#095be7;--tint:#dbeaff}
+[data-factor=complement],[data-member=complement]{--tone:#8627ca;--tint:#f1deff}
+[data-factor=shared],[data-member=shared]{--tone:#996112;--tint:#ffe597}
+.factor-buttons button:is(.emphasis,:hover,[aria-pressed=true]){background:var(--tint)}
+.factor-buttons button[aria-pressed=true]{box-shadow:0 0 0 2px var(--tone)}
+.cayley small{color:var(--muted);font-size:12px}
+.cayley svg{width:100%;max-height:clamp(290px,26vw,420px);user-select:none;overflow:visible}
+.cayley .vertex{cursor:pointer;transition:opacity .12s;outline:none}
+.cayley .disc{fill:var(--tint,#fff);stroke:var(--tone,#617782);stroke-width:2.5}
+.cayley .halo{fill:none}
+.cayley text{fill:#162f3c;pointer-events:none}
+.cayley .muted{opacity:.24}
+.cayley .emphasis .halo,.cayley .vertex:focus-visible .halo{stroke:var(--tone,#128578);stroke-width:3}
+.cayley .link{opacity:.16;pointer-events:none}
+.cayley .link.within{opacity:.85}
+.paired .factor-kernel:not(.linked) rect{fill:#dbeaff}
+.paired .factor-complement:not(.linked) rect{fill:#f1deff}
+.paired .factor-shared:not(.linked) rect{fill:#ffe597}
+@media(max-width:960px){
+ .diagram-pair.paired{grid-template-columns:minmax(0,1fr);margin:8px}
+ .cayley{border-right:0;border-bottom:1px solid var(--line)}
+ .cayley svg{max-height:260px}
+ .workspace .paired .lattice{min-width:630px}
+}
+
+/* Leave enough room for the binary icosahedral cover. */
+@media(min-width:671px){
+  .grid .card:has(a[href*="/2I/center"]){grid-column:span 2}
+  .grid .card:has(a[href*="/2I/center"]) .lattice{height:370px;}
+}
+.starter[href*="/2I/center"] .lattice{width:40%;height:92px}
+.workspace .lattice[aria-label^="2I "]{min-width:1650px}

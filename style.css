@@ -234,6 +234,8 @@ td button{margin:2px}
 .starter .lattice line{stroke-width:6}
 .starter .lattice rect{stroke-width:4;stroke-dasharray:10 7}
 .starter small{display:block;font-size:13px;font-weight:400;color:var(--muted);margin-top:4px}
+.starter small .math{color:inherit}
+.starter .formula{font-size:14px}
 .starter:hover{background:var(--mint);text-decoration:none}
 
 /* Example lists and product comparisons */

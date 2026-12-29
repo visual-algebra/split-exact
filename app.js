@@ -7,13 +7,13 @@ const main=$('main'),dialog=$('dialog');
 const tabs={home:'Home',explore:'Explore',examples:'Examples',products:'Products',extensions:'Extensions',equivalence:'Equivalence'};
 const examples=[
   ['D6','thirds','Three copies of the quotient','Right-split','Drop the Klein four group onto any of its three conjugate complements.'],
-  ['C6xC2','h4','Two backwards maps','Left-split and right-split','See the kernel again as a quotient, then follow the right splitting.','left'],
+  ['C6xC2','h4','Two backwards maps','Left-split ⇒ right-split','See the kernel again as a quotient, then follow the right splitting.','left'],
   ['D6','sides','One kernel, two kinds of complements','Direct and semidirect','Compare the central half-turn with any of three reflections.','both','center'],
+  ['C4rtC4','h13','A quaternion quotient','Non-split','The three central subgroups of order two give quotients Q₈, D₄, and C₄ × C₂.'],
   ['D4','center','Two copies, neither a complement','Non-split','Both Klein four subgroups contain the kernel.'],
   ['Q8','center','A missing Klein four group','Non-split','The quotient has no isomorphic subgroup in the middle group.'],
   ['A4','h1','Four sections, one class','Right-split','Each complement fixes a different vertex of a tetrahedron.'],
   ['SL23','h1','The quaternion kernel','Right-split','See how the quotient acts on the three cyclic subgroups of order four in the kernel.'],
-  ['C4rtC4','h13','A quaternion quotient','Central','Compare the three central kernels of order two and their different quotients.'],
   ['SL23','center','The binary tetrahedral cover','Stem','A second look at the same middle group, with a different kernel.'],
   ['2I','center','The binary icosahedral cover','Simple quotient','A central involution lies under the simple quotient of order 60.'],
   ['S4','h12','A point stabilizer as a complement','Right-split','Choose which of the four points the complement fixes.'],
@@ -44,7 +44,7 @@ const toggle=(key,title,checked)=>`<label class="switch"><input type="checkbox" 
 const seg=(key,options,value)=>`<div class="seg">${options.map(([k,text,reason])=>btn(key+':'+k,text,'',`aria-pressed="${k===value}" ${reason?`disabled title="${reason}"`:''}`)).join('')}</div>`;
 const groups=()=>choices.map(e=>[e.key,`${m(e.type)} <small> · Order ${e.size}</small>`]);
 const count=(n,s)=>n+' '+s+(n===1?'':'s');
-const status=s=>s.normals.length?'Left-split and right-split':s.h?'Right-split only':'Non-split';
+const status=s=>s.normals.length?'Left-split ⇒ right-split':s.h?'Right-split only':'Non-split';
 const kernel=(key,id)=>{const g=group(key);return g.normals.find(k=>k.id===(id||initial[key]))||g.normals[0]};
 function href(g,n,h,mode){return '#explore/'+[g.key,n.id,h?.id||'-',mode||''].join('/')}
 function route(){
@@ -176,7 +176,7 @@ function card(s,heading,note='',opts={}){
   const {g,n,h}=s;
   return `<article class="sheet card"><h3>${heading}</h3><div class="sub">${opts.product||opts.kernelName?kernelIdentity(s):sequenceLabel(s)}${h&&opts.product?'<br>'+m('H = '+g.nameOf(h)):''}</div>
     ${opts.kernelName?splitBadges(s):''}
-    ${Figures.graph(s,{mini:true,mode:opts.product?'right':'exact',...opts})}
+    ${Figures.graph(s,{mini:true,...opts,mode:opts.product?'right':opts.kernelName?opts.mode:thumbnailMode(s,opts.mode)})}
     <p>${note}</p><a href="${href(g,n,h,opts.mode)}">Explore sequence →</a></article>`;
 }
 function preset([key,id,label,tag,note,view,complement]){
@@ -627,8 +627,21 @@ function venn(){
 }
 
 
+// A retraction also gives a section. Show both shadows in example
+// thumbnails while keeping the selected map when opening the sequence.
+function thumbnailMode(s,mode){return s.retract?'both':mode}
 function starter({s,mode,label,url}){
-  return `<a class="starter" href="${url}">${Figures.graph(s,{mini:true,thumbnail:true,mode})}<span>${sequenceLabel(s)}<small>${label}</small></span>›</a>`;
+  const {g,n,h,q}=s;
+  const repeats=h && (g.type===n.type+(h.normal?' × ':' ⋊ ')+h.type ||
+    (h.normal && g.type===h.type+' × '+n.type));
+  let caption=label;
+  if(h && !repeats) caption=result(s);
+  if(!h){
+    if(g.key==='D4') caption='Both copies of '+m('V_4')+' contain the kernel.';
+    else if(g.key==='C8dotC4') caption='Both copies of '+m('C_4')+' meet the kernel nontrivially.';
+    else caption='No subgroup is isomorphic to '+m(q.type)+'.';
+  }
+  return `<a class="starter" href="${url}">${Figures.graph(s,{mini:true,thumbnail:true,mode:thumbnailMode(s,mode)})}<span>${sequenceLabel(s)}<small${h && !repeats?' class="formula"':''}>${caption}</small></span>›</a>`;
 }
 function homeView(){
   const topics=[

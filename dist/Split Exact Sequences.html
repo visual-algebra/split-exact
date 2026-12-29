@@ -3716,7 +3716,7 @@ function groupGeometry(A,polar){
       size===27?(key==='Heis3'?290:key==='C3x3'?315:staircase?248:210):geometry==='circle'&&[2,3].includes(rows.size)?165:
       fan?Math.round(27*fan+26):hexagon?(key==='Dic12'?148:step*1.299):({
       S5:diagram?109:385,A5xC2:diagram?109:385,'2I':diagram?100:402,GL23:168,C7rtC6:285,Q8rtC9:140,V4rtC9:140,A5:108,'2O':183,C16xC2:142,SA16:142,C4xC2:128,C2x3:164,C3xC3:153,C5xC5:198,A4:140,D3:112,Dic6:112,C6xC2:130,C6xC3:126,
-      C8dotC4:165,D16:312,SD16:233,Q64:220,Q32:155,DQ16:262,C8xV4:192,C4xC4xC2:328,C8xC4:125,
+      C8dotC4:165,D16:312,SD16:233,Q64:266,Q32:155,DQ16:262,C8xV4:192,C4xC4xC2:328,C8xC4:125,
       D14:239,Dic14:166,C14xC2:176,D15:259,C2x4:overview?620:195,D9:184,D10:175,
       Dic12:104,S4:212,A4xC2:124,C3rtD3:255,AGL15:175,Dic10:175,C10xC2:175,
       D8:176,SD8:168,DQ8:229,C4rtC4:190,SA8:113,SL23:99,C4xV4:268,D4xC2:338,Q8xC2:147,C6xV4:160,D3xV4:259,V4rtC4:224,
@@ -5017,7 +5017,7 @@ function diagramsFor(A) {
     const fitRow=largeLabels||scales&&!s.mini&&(A.geometry==='circle'||['S5','A5xC2','2I','GL23','A5','AGL15',
       'C4xC2','C6xC2','C8xC2','SA8','C2x3','C3xC3','C5xC5','Q16','Q32','Q64','D7','D14','C7rtC3','SL23'].includes(A.key));
     const rowLimit=order32Pair?53:A.key==='C5rtC8'?68:A.key==='C7rtC9'?65:pairedProduct?48:largeLabels&&A.key==='D3'?42:largeLabels?Math.min(60,Math.round(custom.width*.046)):A.geometry==='circle'?(rows.length>=6?42:34):({
-      S5:diagram?54:64,A5xC2:diagram?54:64,'2I':diagram?43:54,GL23:48,Q8rtC9:46,V4rtC9:46,C7rtC6:46,A5:diagram?41:57,A4:40,S4:41,Dic12:44,Dic14:42,Dic10:37,Dic6:35,AGL15:38,C2x3:34,Q64:40,Q32:38,
+      S5:diagram?54:64,A5xC2:diagram?54:64,'2I':diagram?43:54,GL23:48,Q8rtC9:46,V4rtC9:46,C7rtC6:46,A5:diagram?41:57,A4:40,S4:41,Dic12:44,Dic14:42,Dic10:37,Dic6:35,AGL15:38,C2x3:34,Q64:50,Q32:38,
       SL23:42,C3rtC8:41,Q8xC3:43,C12xC2:36,C4rtC4:37,C4xC4:37,D7:37,D11:40,D13:40,C7rtC3:37,D8:36,SD8:36
     })[A.key]||33;
     const slots={};

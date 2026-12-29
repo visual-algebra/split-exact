@@ -470,7 +470,7 @@ details[open] summary{padding-bottom:10px}
 .fiber-zoom[hidden]{display:none}
 .fiber-head .switch{font:14px system-ui}
 
-.with-domain{display:grid;grid-template-columns:minmax(0,1fr) clamp(75px,9vw,112px) minmax(0,1fr);align-items:center;margin:12px auto}
+.with-domain{display:grid;grid-template-columns:minmax(0,1fr) clamp(160px,16vw,200px) minmax(0,1fr);align-items:center;margin:12px auto}
 .fiber-domain{padding:8px 14px;min-width:0}
 .fiber-domain svg{width:100%;max-height:42vh;display:block;overflow:visible}
 .fiber-domain .vertex{cursor:pointer}
@@ -485,16 +485,20 @@ details[open] summary{padding-bottom:10px}
 .with-domain .fiber:not(.selected){border-color:#617782}
 @media(max-width:760px){
  .with-domain{grid-template-columns:minmax(0,1fr)}
- .graph-arrows{transform:rotate(90deg);max-width:92px;justify-self:center}
+ .map-bridge{display:flex;align-items:center;justify-content:center;gap:12px}
+ .map-bridge .graph-arrows{transform:rotate(90deg);max-width:92px}
  .graph-arrows text{transform-box:fill-box;transform-origin:center;transform:rotate(-90deg)}
  .fiber-domain svg{max-height:32vh}
 }
 .with-domain .fiber-scroll{width:100%;min-width:0}
 .split-identities{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 32px;margin:6px auto 10px;color:var(--muted);font-size:14px}
 .split-identities>span{display:flex;align-items:baseline;gap:10px;white-space:nowrap}
-.split-identities .math{color:var(--ink);font-size:19px}
+.split-identities .math{color:var(--ink);font-size:clamp(24px,2.2vw,29px)}
+.map-bridge{text-align:center}
+.map-bridge .split-identities{margin:4px 0}
+.map-bridge .math{font-size:clamp(24px,2.1vw,28px)}
 
-.graph-arrows{width:100%;overflow:visible;color:var(--ink)}
+.graph-arrows{width:100%;max-width:115px;overflow:visible;color:var(--ink)}
 .graph-arrows path{stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .graph-arrows text{font:italic 23px Book,serif;fill:currentColor;text-anchor:middle}
 button.fiber-label{border:none;border-radius:3px}

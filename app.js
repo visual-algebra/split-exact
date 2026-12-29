@@ -572,9 +572,9 @@ function maps(alpha=false){
     ${m(phi+' : '+g.type+' → '+(alpha?n.type:q.type))}
     ${kernelLabel(phi,' = '+g.nameOf(kernel))}
     ${toggle('domain','Show domain graph',domain)}</div>
-    ${section&&!quiz?splittingIdentity(alpha?'left':'right'):''}
+    ${!domain&&section&&!quiz?splittingIdentity(alpha?'left':'right'):''}
     <div class="fiber-pair ${domain?'with-domain':''}">
-    ${domain?`<div class="fiber-domain">${g.d.cayley({layout:'auto',gens:g.graphGens||g.gens,notation:g.defaultNotation})}</div>${graphArrows(alpha,section&&!quiz)}`:''}
+    ${domain?`<div class="fiber-domain">${g.d.cayley({layout:'auto',gens:g.graphGens||g.gens,notation:g.defaultNotation})}</div><div class="map-bridge">${graphArrows(alpha,section&&!quiz)}${section&&!quiz?splittingIdentity(alpha?'left':'right'):''}</div>`:''}
     <div class="fiber-scroll"><div class="fiber-stage ${alpha?'alpha-fibers':'pi-fibers'}"></div></div></div>
     <div class="fiber-reading"><div class="fiber-value" aria-live="polite"></div><button class="fiber-zoom" hidden></button></div>
     <p>Each vertex of ${m(alpha?'N':'Q')} represents a coset of ${kernelLabel(phi)}.

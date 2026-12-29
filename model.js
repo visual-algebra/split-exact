@@ -81,6 +81,7 @@ const Split = (() => {
     const images=extend([]);
     if(!images)throw Error('No isomorphism for '+q.type);
     q.base=base;
+    q.cosetAt=images;
     q.label=i=>base.wordAt(images.indexOf(i));
     q.project=k=>base.find(k.members.map(x=>images.indexOf(q.of[x])));
   }

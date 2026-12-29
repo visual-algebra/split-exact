@@ -89,12 +89,14 @@ function drawNav(){
   $('nav').innerHTML=Object.entries(tabs).map(([k,v])=>`<a href="${k==='explore'&&S?href(S.g,S.n,S.h,mode):'#'+k}" ${page===k?'aria-current="page"':''}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${navIcons[k]}"/></svg>${v}</a>`).join('');
 }
 function render(){
+  const keepMaps=$('#maps-panel:not([hidden])');
   ++run;drawNav();
   document.title=tabs[page]+' · Split Exact Sequences';
   main.innerHTML=({home:homeView,explore:exploreView,examples:exampleView,products:productView,extensions:extensionView,equivalence:equivalenceView})[page]();
   if(page==='explore'){
     history.replaceState(null,'',href(S.g,S.n,S.h,mode));
     wireLattice();
+    if(keepMaps&&!quiz)maps(!!keepMaps.querySelector('.alpha-fibers'));
     const animateButton=$('[data-act=animate]');
     if(animateButton){
       const controls=animateButton.parentElement;
@@ -124,7 +126,7 @@ function inline(s,v){
 }
 const factorName=t=>/[×⋊∘≀]/.test(t)?'('+t+')':t;
 const result=(s)=>m(s.g.type+' ≅ '+factorName(s.n.type)+(s.h.normal?' × ':' ⋊ ')+factorName(s.h.type));
-let showCayley=false;
+let showCayley=false,showDomain=true;
 function cayleyPanel({g,n,h}){
   const graph=g.d.cayley({layout:'auto',gens:g.graphGens||g.gens,notation:g.defaultNotation});
   return `<aside class="cayley" aria-label="Cayley graph and subgroups">
@@ -231,11 +233,15 @@ function exploreView(){
       ${['right','both'].includes(shown)?`<span class="h">Complement ${m('H')}</span>`:''}
       ${['left','both'].includes(shown)?`<span class="${shown==='both'?'a':'h'}">Quotient ${m('G/H')}</span>`:''}</div>
       <div class="row opts">${quiz?'':toggle('cayley','Cayley graph',showCayley)}${seg('labels',[['type','Types'],['gens','Generators']],types?'type':'gens')}${toggle('normal','Normal subgroups',normal)}${toggle('classes','Conjugacy classes',classes)}</div>
+    </div>
+    <div class="maps-strip">
+      ${btn('maps','Show maps','link','aria-controls="maps-panel" aria-expanded="false"')}
+      <section id="maps-panel" aria-label="Maps" hidden></section>
     </div></section>
     ${quiz?'':`<section class="summary">
     <div class="sheet detail"><div class="row"><h2>${h?result(S):'No complement'}</h2><span class="badge ${!h?'amber':''}">${status(S)}</span></div>
     <p>${explain()}</p>
-    <div class="row links">${btn('maps','Inspect maps','link')}${h?btn('action','Show action','link')+btn('all','Complements','link'):btn('why','Test candidates','link')}${btn('quiz','Find a complement','link')}${h?.normal?btn('swap','Swap factors','link'):''}</div></div>
+    <div class="row links">${h?btn('action','Show action','link')+btn('all','Complements','link'):btn('why','Test candidates','link')}${btn('quiz','Find a complement','link')}${h?.normal?btn('swap','Swap factors','link'):''}</div></div>
     <div class="sheet detail"><div class="row split"><h3>Extension properties</h3>${btn('venn','Venn diagram','link')}</div>
     <div class="traits">${Object.entries(traits).map(([k,v])=>btn('trait:'+k,(v?'✓ ':'− ')+k,v?'yes':'no')).join('')}</div>
     <p>${kernelIdentity(S)}</p>
@@ -377,7 +383,16 @@ function equivalenceView(){
   function table(o,i){
     const labels=maps.map((k,j)=>[String(j),'Map '+(j+1)+' · Class '+ix(k)]);
     return `<article class="sheet detail">${pick('map'+i,labels,String(pair[i]),i?'Projection π′':'Projection π')}
-      <div class="cosets">${o.cosets.map((xs,j)=>`<div><b>${m(name(j))}</b>${xs.map(x=>`<span class="coset c${Math.min(...xs)}">${m(g.wordAt(x))}</span>`).join('')}</div>`).join('')}</div>
+      <div class="equiv-square" role="group" aria-label="Cosets of the kernel of ${i?'π′':'π'}">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M25 25H75 M25 75H75" stroke="blue"/>
+          <path d="M25 25V75 M75 25V75" stroke="red"/>
+        </svg>
+        ${o.cosets.map((xs,j)=>`<div class="equiv-node ${j>1?'label-below':''}">
+          <div class="fiber-label">${m((i?'π′':'π')+'⁻¹('+name(j)+')')}</div>
+          <div class="equiv-set">${xs.map(x=>`<span class="c${a.n===b.n?Math.min(...xs):x}">${m(g.wordAt(x))}</span>`).join('')}</div>
+        </div>`).join('')}
+      </div>
       <div class="mapline">${g.gens.map(x=>`${m(g.wordAt(x))} ↦ ${m(name(o.pi[x]))}`).join(' &nbsp;·&nbsp; ')}</div></article>`;
   }
   return title('Equivalence',`Fix ${m('N=C_2')} and ${m('Q=V_4')}. Compare two short exact sequences with the same middle group. Can an automorphism σ of ${m('G')} make π′ ∘ σ = π while taking one inclusion to the other?`)+
@@ -386,7 +401,7 @@ function equivalenceView(){
    <section class="sheet detail"><h2>${witness?'Equivalent':'Inequivalent'}</h2>
    <p>${witness?'One automorphism that works sends '+g.gens.map(x=>m(g.wordAt(x)+' ↦ '+g.wordAt(witness.images[x]))).join(', ')+'.':equiv==='C4xC2'?'The unique nonidentity coset consisting of involutions has different images. An automorphism preserves element orders.':'No automorphism works. The coset containing the elements of order four must keep its image in the quotient.'}</p>
    ${equiv==='D4'?'<p>Every automorphism takes '+m('r')+' to '+m('r')+' or '+m('r^3')+'. The three classes are distinguished by π('+m('r')+').</p>':''}
-   <div class="classlist">${classes.map((c,i)=>`<div>Class ${i+1} ${c.map(o=>btn('compare:'+maps.indexOf(o),String(maps.indexOf(o)+1),o===b?'primary':'')).join('')}</div>`).join('')}</div><small>Choose a numbered map to replace π′. Each column above is the full preimage of its header.</small></section>`;
+   <div class="classlist">${classes.map((c,i)=>`<div>Class ${i+1} ${c.map(o=>btn('compare:'+maps.indexOf(o),String(maps.indexOf(o)+1),o===b?'primary':'')).join('')}</div>`).join('')}</div><small>Choose a numbered map to replace π′. Each vertex contains the full preimage of one element of the Klein four group.</small></section>`;
 }
 
 
@@ -398,13 +413,136 @@ function show(title,html){
 function table(headers,rows){
   return `<div class="table"><table><thead><tr>${headers.map(s=>`<th>${s}</th>`).join('')}</tr></thead><tbody>${rows.map(cells=>`<tr>${cells.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
-function maps(){
+// Keep the quotient's Cayley edges, replacing each vertex with its full fiber.
+function drawFibers(alpha){
+  const {g,n,h,section,retract}=S;
+  const q=alpha?sequence(g,h).q:S.q;
+  const base=q.base,phi=alpha?'α':'π',back=alpha?'ι':'β';
+  const fibers=q.cosetAt.map(i=>q.sets[i]);
+  const image=i=>alpha?g.wordAt(retract[fibers[i][0]]):base.wordAt(i);
+  const chosen=i=>alpha?retract[fibers[i][0]]:!quiz&&section?section[q.cosetAt[i]]:null;
+  const stage=$('.fiber-stage');
+  const square=base.type==='V_4';
+  stage.innerHTML=square?'<svg viewBox="0 0 1 1" preserveAspectRatio="none"><path d="M0 0H1 M0 1H1" stroke="blue"/><path d="M0 0V1 M1 0V1" stroke="red"/></svg>':
+    base.d.cayley({layout:'auto',notation:base.defaultNotation,gens:base.graphGens||base.gens,atTip:false,radius:5,bare:true});
+  const svg=stage.querySelector('svg'),pts=[];
+  if(square)pts.push([0,0],[1,0],[0,1],[1,1]);
+  for(const v of svg.querySelectorAll('[data-v]')){
+    const {e,f}=v.transform.baseVal.consolidate().matrix;
+    pts[+v.dataset.v]=[e,f];v.remove();
+  }
+  const size=fibers[0].length;
+  // Use the closest factor pair so every row is complete.
+  let rows=Math.floor(Math.sqrt(size));
+  while(size%rows)rows--;
+  const cols=size/rows;
+  stage.style.setProperty('--cols',cols);
+  const nodes=fibers.map((xs,i)=>{
+    const box=document.createElement('div');
+    box.className='fiber'+(i===0?' kernel-fiber':'');
+    box.innerHTML=`<div class="fiber-label">${m(phi+'⁻¹('+image(i)+')')}</div><div class="fiber-set">${xs.map(x=>
+      `<button data-element="${x}" class="${chosen(i)===x?'representative':''}">${m(g.wordAt(x))}</button>`).join('')}</div>`;
+    stage.append(box);
+    return box;
+  });
+  const labels=nodes.map(v=>v.querySelector('.fiber-label'));
+  const w=Math.max(...[...nodes,...labels].map(v=>v.offsetWidth));
+  const labelGap=Math.max(...labels.map(v=>v.offsetHeight))+5;
+  const height=Math.max(...nodes.map(v=>v.offsetHeight))+2*labelGap;
+  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+  const left=Math.min(...xs),top=Math.min(...ys),dx=Math.max(...xs)-left,dy=Math.max(...ys)-top;
+  let scale=0;
+  for(const [i,[x,y]] of pts.entries())for(const [u,v] of pts.slice(i+1))
+    scale=Math.max(scale,1/Math.max(Math.abs(x-u)/(w+32),Math.abs(y-v)/(height+44)));
+  const sx=square?w+Math.min(145,Math.max(38,stage.parentElement.clientWidth-2*w-30)):scale;
+  const sy=square?height+78:scale;
+  const padX=w/2+12,padY=height/2+12;
+  stage.style.width=dx*sx+2*padX+'px';
+  stage.style.height=dy*sy+2*padY+'px';
+  if(!square)svg.setAttribute('viewBox',[left,top,dx||1,dy||1].join(' '));
+  Object.assign(svg.style,{left:padX+'px',top:padY+'px',width:(dx||1)*sx+'px',height:(dy||1)*sy+'px'});
+  const readout=$('.fiber-value');
+  const vertices=$$('.fiber-domain [data-v]');
+  let pinned;
+  function bind(el,i,a){
+    el.onfocus=el.onpointerenter=()=>trace(i,a);
+    el.onclick=()=>{pinned=[i,a];trace(i,a)};
+    el.onblur=el.onpointerleave=()=>trace(...pinned);
+  }
+  if(vertices.length){
+    const colors=[alpha?'#eadbff':'#cfe4ff','#ffe1b3','#c3f1de','#ffd4dd','#f1daff','#fff1a5','#bcecf4'];
+    nodes.forEach((node,i)=>node.style.setProperty('--coset',colors[i]||`hsl(${i*137.508%360} 75% 84%)`));
+    for(const el of vertices){
+      const a=+el.dataset.v,i=q.cosetAt.indexOf(q.of[a]);
+      el.dataset.fiber=i;
+      el.style.setProperty('--coset',nodes[i].style.getPropertyValue('--coset'));
+      el.classList.toggle('representative',chosen(i)===a);
+      el.setAttribute('aria-label',plain(g.wordAt(a))+' maps to '+plain(image(i)));
+      bind(el,i,a);
+    }
+  }
+  function trace(i,x){
+    for(const el of vertices){
+      el.classList.toggle('same-fiber',+el.dataset.fiber===i);
+      el.classList.toggle('traced',+el.dataset.v===x);
+    }
+    nodes.forEach((node,j)=>node.classList.toggle('selected',i===j));
+    for(const el of stage.querySelectorAll('button'))el.classList.toggle('traced',+el.dataset.element===x);
+    readout.innerHTML=m(phi+'('+g.wordAt(x)+') = '+image(i))+
+      (chosen(i)!=null?' &nbsp; · &nbsp; '+m(back+'('+image(i)+') = '+g.wordAt(chosen(i))):'');
+  }
+  nodes.forEach((box,i)=>{
+    const [x,y]=pts[i];
+    box.classList.toggle('label-below',y>top+dy/2);
+    box.style.left=padX+(x-left)*sx+'px';
+    box.style.top=padY+(y-top)*sy+'px';
+    for(const el of box.querySelectorAll('button'))bind(el,i,+el.dataset.element);
+  });
+  const scroll=stage.parentElement;
+  const fit=Math.min(1,scroll.clientWidth/stage.offsetWidth,innerHeight*.435/stage.offsetHeight);
+  const zoom=$('.fiber-zoom');
+  zoom.hidden=fit>=.99;
+  function resize(full){
+    stage.style.zoom=full?1:fit;
+    zoom.textContent=full?'Fit graph':'Actual size';
+    zoom.onclick=()=>resize(!full);
+    if(full){
+      const target=nodes[pinned[0]];
+      scroll.scrollLeft=target.offsetLeft-scroll.clientWidth/2;
+      scroll.scrollTop=target.offsetTop-scroll.clientHeight/2;
+    }
+  }
+  resize(false);
+  pinned=[0,0];trace(...pinned);
+  svg.setAttribute('aria-hidden','true');
+}
+const kernelLabel=(phi,suffix='')=>`<span class="math">Ker${Diagrams.typeset('('+phi+')'+suffix)}</span>`;
+function maps(alpha=false){
+  const domain=showDomain;
   const {g,n,q,h,section,retract}=S;
   const word=x=>m(g.wordAt(x)),list=v=>v.map(word).join(', ');
   const text=quiz?'':section?` The section β picks one element in each coset, forming ${m(g.nameOf(h))}.`:'';
-  show('The maps',`<p>The inclusion ι sends each element of ${m(g.nameOf(n))} to itself. The projection π sends a whole coset to one element of ${m(q.type)}.${text}</p>`+
+  alpha=alpha&&!!retract&&!quiz;
+  const phi=alpha?'α':'π',kernel=alpha?h:n;
+  const panel=$('#maps-panel'),button=$('[data-act=maps]');
+  button.setAttribute('aria-expanded','true');
+  button.textContent='Hide maps';
+  panel.hidden=false;
+  panel.innerHTML=`<div class="fiber-head">
+    ${retract&&!quiz?seg('fibers',[['pi','Projection π'],['alpha','Retraction α']],alpha?'alpha':'pi'):''}
+    ${m(phi+' : '+g.type+' → '+(alpha?n.type:q.type))}
+    ${kernelLabel(phi,' = '+g.nameOf(kernel))}
+    ${toggle('domain','Show domain graph',domain)}</div>
+    <div class="fiber-pair ${domain?'with-domain':''}">
+    ${domain?`<div class="fiber-domain">${g.d.cayley({layout:'auto',gens:g.graphGens||g.gens,notation:g.defaultNotation})}</div>`:''}
+    <div class="fiber-scroll"><div class="fiber-stage ${alpha?'alpha-fibers':'pi-fibers'}"></div></div></div>
+    <div class="fiber-reading"><div class="fiber-value" aria-live="polite"></div><button class="fiber-zoom" hidden></button></div>
+    <p>Each vertex is one coset of ${kernelLabel(phi)}. Hover over an element to see its image. ${section&&!quiz?(alpha?'Blue outlines mark the image of ι':'Purple outlines mark the image of β')+'.':''}</p>
+    <details><summary>Map tables</summary>
+    <p>The inclusion ι sends each element of ${m(g.nameOf(n))} to itself. The projection π sends a whole coset to one element of ${m(q.type)}.${text}</p>`+
     table(['Coset in G','Image under π',...(section&&!quiz?['Image under β']:[])],q.sets.map((v,i)=>[list(v),m(q.label(i)),...(section&&!quiz?[word(section[i])]:[])]))+
-    (retract&&!quiz?`<h3>Retraction α</h3><p>Write ${m('g = nh')} with ${m('n ∈ N')} and ${m('h ∈ H')}. Then α sends ${m('g')} to ${m('n')}.</p>`+table(['Elements of G','Image under α'],n.members.map(x=>[list(g.elements.filter(y=>retract[y]===x)),word(x)])):''));
+    (retract&&!quiz?`<h3>Retraction α</h3><p>Write ${m('g = nh')} with ${m('n ∈ N')} and ${m('h ∈ H')}. Then α sends ${m('g')} to ${m('n')}.</p>`+table(['Elements of G','Image under α'],n.members.map(x=>[list(g.elements.filter(y=>retract[y]===x)),word(x)])):'')+'</details>';
+  drawFibers(alpha);
 }
 function action(){
   const {g,n,q,section}=S;
@@ -590,6 +728,7 @@ document.addEventListener('change',e=>{
     case 'n':update(S.g.byId[value]);return;
     case 'h':update(S.n,S.g.byId[value],mode==='exact'?'right':mode);return;
     case 'one':one=checked;if(one&&S.h){update(S.n,S.g.byId[S.h.rep],mode);return}break;
+    case 'domain':showDomain=checked;maps(!!$('.alpha-fibers'));return;
     case 'cayley':showCayley=checked;break;
     case 'normal':normal=checked;break;
     case 'classes':classes=checked;break;
@@ -623,7 +762,11 @@ document.addEventListener('click',e=>{
     if(card&&!e.target.closest('a'))card.querySelector('a').click();
     return;
   }
-  if(button.dataset.map){maps();return}
+  if(button.dataset.map){
+    maps(button.dataset.map==='α');
+    $('.maps-strip').scrollIntoView({block:'nearest'});
+    return;
+  }
   const [act,v]=button.dataset.act.split(':');
   switch(act){
     case 'mode':
@@ -641,7 +784,20 @@ document.addEventListener('click',e=>{
     case 'swap':update(S.h,S.n,'both');return;
     case 'animate':animate();return;
     case 'stop':break;
-    case 'maps':maps();return;
+    case 'fibers':maps(v==='alpha');return;
+    case 'maps':{
+      const panel=$('#maps-panel');
+      if(panel.hidden){
+        maps(mode==='left');
+        $('.maps-strip').scrollIntoView({block:'nearest'});
+      }else{
+        panel.hidden=true;
+        panel.replaceChildren();
+        button.textContent='Show maps';
+        button.setAttribute('aria-expanded','false');
+      }
+      return;
+    }
     case 'action':action();return;
     case 'all':{
       const {g,reps,comps}=S;

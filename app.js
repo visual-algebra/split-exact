@@ -119,6 +119,14 @@ function arrow(sym,back){
     <span>${sym}</span><svg viewBox="0 0 ${end+6} 42"><path d="M8 13H${end}m-8 -4 8 4-8 4 ${sym==='π'?'M91 9l8 4-8 4' :'M8 13a4 4 0 1 1 0 -8'}"/>
     ${back?`<path class="back" d="M${end} 21Q${(end+6)/2} 36 7 21M11 28l-4 -7 8 -2"/>`:''}</svg>${back?`<b>${back}</b>`:''}</button>`;
 }
+function splittingIdentity(view){
+  const identities=[];
+  if(view==='left'||view==='both')identities.push(['ι','α','N']);
+  if(view==='right'||view==='both')identities.push(['β','π','Q']);
+  if(!identities.length)return '';
+  return `<div class="split-identities">${identities.map(([first,last,group])=>
+    `<span><span class="math">${last} ∘ ${first} = id<sub><i>${group}</i></sub></span></span>`).join('')}</div>`;
+}
 function inline(s,v){
   const {g,n,q}=s;
   const endArrow='<svg class="end-arrow" viewBox="0 0 64 16" aria-label="to"><path d="M1 8H61m-10 -5 10 5-10 5"/></svg>';
@@ -224,6 +232,7 @@ function exploreView(){
       </div>
     </div>
     ${inline(S,shown)}
+    ${splittingIdentity(shown)}
     <div class="diagram-pair${showCayley&&!quiz?' paired':''}">
     ${showCayley&&!quiz?cayleyPanel(S):''}
     <div class="scroll">${Figures.graph(S,{types,mode:shown,classes,normal,quiz,width:latticeWidth})}</div></div>
@@ -254,7 +263,7 @@ function explain(){
   if(mode==='exact')return `The image of ι is the kernel of π. The interval above ${m('N')} represents ${m('G/N')}.`;
   if(mode==='both')return `The two maps satisfy π ∘ β = id<sub>Q</sub> and α ∘ ι = id<sub>N</sub>. Here ${m('H')} is both the image of β and the kernel of α.`;
   if(mode==='left')return `The kernel of α is ${m(g.nameOf(h))}. The purple interval above it gives ${m('G/H ≅ N')}, and α ∘ ι = id<sub>N</sub>.`;
-  return `The section β embeds ${m(q.type)} as ${m(g.nameOf(h))}. Projecting back gives π ∘ β = id<sub>Q</sub>.`;
+  return `The map β embeds ${m(q.type)} as ${m(g.nameOf(h))}. Projecting back gives π ∘ β = id<sub>Q</sub>.`;
 }
 function title(name,body){return `<div class="intro"><h1>${name}</h1><p>${body}</p></div>`}
 function sequenceLabel({g,n,q}){
@@ -488,8 +497,14 @@ function drawFibers(alpha){
     }
     nodes.forEach((node,j)=>node.classList.toggle('selected',i===j));
     for(const el of stage.querySelectorAll('button'))el.classList.toggle('traced',+el.dataset.element===x);
+    if(chosen(i)===x){
+      readout.innerHTML=m(back+'('+image(i)+') = '+g.wordAt(x))+' &nbsp; · &nbsp; '+m(phi+'('+g.wordAt(x)+') = '+image(i))+
+        ' &nbsp; · &nbsp; '+m(phi+'('+back+'('+image(i)+')) = '+image(i));
+      return;
+    }
     readout.innerHTML=m(phi+'('+g.wordAt(x)+') = '+image(i))+
-      (chosen(i)!=null?' &nbsp; · &nbsp; '+m(back+'('+image(i)+') = '+g.wordAt(chosen(i))):'');
+      (chosen(i)!=null?' &nbsp; · &nbsp; '+m(back+'('+image(i)+') = '+g.wordAt(chosen(i)))+
+        ' &nbsp; · &nbsp; '+m(phi+'('+back+'('+image(i)+')) = '+image(i)):'');
   }
   nodes.forEach((box,i)=>{
     const [x,y]=pts[i];
@@ -497,6 +512,15 @@ function drawFibers(alpha){
     box.style.left=padX+(x-left)*sx+'px';
     box.style.top=padY+(y-top)*sy+'px';
     for(const el of box.querySelectorAll('button'))bind(el,i,+el.dataset.element);
+    if(chosen(i)!=null){
+      const label=box.querySelector('.fiber-label');
+      const start=document.createElement('button');
+      start.className='fiber-label';
+      start.innerHTML=label.innerHTML;
+      start.title='Follow '+back+' then '+phi;
+      label.replaceWith(start);
+      bind(start,i,chosen(i));
+    }
   });
   const scroll=stage.parentElement;
   const fit=Math.min(1,scroll.clientWidth/stage.offsetWidth,innerHeight*.435/stage.offsetHeight);
@@ -517,11 +541,26 @@ function drawFibers(alpha){
   svg.setAttribute('aria-hidden','true');
 }
 const kernelLabel=(phi,suffix='')=>`<span class="math">Ker${Diagrams.typeset('('+phi+')'+suffix)}</span>`;
+function graphArrows(alpha,split){
+  const forward=alpha?'α':'π',back=alpha?'ι':'β',y=split?30:48;
+  return `<svg class="graph-arrows" viewBox="0 0 112 96" role="img"
+      aria-label="${forward} from G to ${alpha?'N':'Q'}${split?', '+back+' back to G':''}">
+    <g transform="translate(0 ${y})">
+      <path d="M6 0H105m-9 -5 9 5-9 5M89 -5l9 5-9 5"/>
+      <text x="56" y="-9">${forward}</text>
+    </g>
+    ${split?`<g class="return-arrow" style="color:${alpha?'#095be7':'#9228d7'}">
+      <path d="M106 62H7" ${alpha?'':'stroke-dasharray="6 4"'}/>
+      <path d="M16 57l-9 5 9 5${alpha?'M106 62a5 5 0 1 0 0 -10':''}"/>
+      <text x="56" y="85">${back}</text>
+    </g>`:''}
+  </svg>`;
+}
 function maps(alpha=false){
   const domain=showDomain;
   const {g,n,q,h,section,retract}=S;
   const word=x=>m(g.wordAt(x)),list=v=>v.map(word).join(', ');
-  const text=quiz?'':section?` The section β picks one element in each coset, forming ${m(g.nameOf(h))}.`:'';
+  const text=quiz?'':section?` The map β picks one element in each coset, forming ${m(g.nameOf(h))}.`:'';
   alpha=alpha&&!!retract&&!quiz;
   const phi=alpha?'α':'π',kernel=alpha?h:n;
   const panel=$('#maps-panel'),button=$('[data-act=maps]');
@@ -533,11 +572,15 @@ function maps(alpha=false){
     ${m(phi+' : '+g.type+' → '+(alpha?n.type:q.type))}
     ${kernelLabel(phi,' = '+g.nameOf(kernel))}
     ${toggle('domain','Show domain graph',domain)}</div>
+    ${section&&!quiz?splittingIdentity(alpha?'left':'right'):''}
     <div class="fiber-pair ${domain?'with-domain':''}">
-    ${domain?`<div class="fiber-domain">${g.d.cayley({layout:'auto',gens:g.graphGens||g.gens,notation:g.defaultNotation})}</div>`:''}
+    ${domain?`<div class="fiber-domain">${g.d.cayley({layout:'auto',gens:g.graphGens||g.gens,notation:g.defaultNotation})}</div>${graphArrows(alpha,section&&!quiz)}`:''}
     <div class="fiber-scroll"><div class="fiber-stage ${alpha?'alpha-fibers':'pi-fibers'}"></div></div></div>
     <div class="fiber-reading"><div class="fiber-value" aria-live="polite"></div><button class="fiber-zoom" hidden></button></div>
-    <p>Each vertex is one coset of ${kernelLabel(phi)}. Hover over an element to see its image. ${section&&!quiz?(alpha?'Blue outlines mark the image of ι':'Purple outlines mark the image of β')+'.':''}</p>
+    <p>Each vertex of ${m(alpha?'N':'Q')} represents a coset of ${kernelLabel(phi)}.
+    ${section&&!quiz?(alpha?
+      'Blue outlines mark the image of ι. For each vertex '+m('n ∈ N')+', the map ι gives the corresponding element of '+m('G')+', and α maps that element back to '+m('n')+'.':
+      'Purple outlines mark the image of β. For each vertex '+m('q ∈ Q')+', the map β selects a representative of the corresponding preimage (coset), and π maps that back to '+m('q')+'.'):'Hover over an element to see its image.'}</p>
     <details><summary>Map tables</summary>
     <p>The inclusion ι sends each element of ${m(g.nameOf(n))} to itself. The projection π sends a whole coset to one element of ${m(q.type)}.${text}</p>`+
     table(['Coset in G','Image under π',...(section&&!quiz?['Image under β']:[])],q.sets.map((v,i)=>[list(v),m(q.label(i)),...(section&&!quiz?[word(section[i])]:[])]))+
@@ -636,7 +679,7 @@ function splittingTimeline(svg,hint){
     message:'The quotient above '+m(g.nameOf(h))+' maps onto '+m(n.type)+' by α.'});
   if(mode!=='left')stages.push(
     {part:'G',from:upper,to:k=>k,target:'Q',message:'Project the interval above '+m(g.nameOf(n))+' onto '+m(q.type)+' by π.'},
-    {part:'Q',from:upper,to:beta,target:'G',message:'The section β places a copy of the quotient at '+m(g.nameOf(h))+'.'});
+    {part:'Q',from:upper,to:beta,target:'G',message:'The map β places a copy of the quotient at '+m(g.nameOf(h))+'.'});
   const pos=el=>{const {e,f}=el.transform.baseVal.getItem(0).matrix;return [e,f]};
   function prepare({part,from,to,message,target}){
     const points=new Map();
@@ -816,7 +859,7 @@ document.addEventListener('click',e=>{
       show('Order of permutations',`<p>Where does 1 go under ${m('(12)(23)')}?</p>
         <p><strong>Left-to-right</strong> (Visual Algebra default)<br>Apply ${m('(12)')} first, then ${m('(23)')}. Follow 1 → 2 → 3.</p>
         <p><strong>Right-to-left</strong><br>Apply ${m('(23)')} first, then ${m('(12)')}. Follow 1 → 1 → 2.</p>
-        <p>In either convention, ${m('π ∘ β')} means apply β first, then π.</p>
+        <p>In either convention, ${m('(π ∘ β)(q) = π(β(q))')} and ${m('(α ∘ ι)(n) = α(ι(n))')}.</p>
         ${seg('side',[['right','Left-to-right'],['left','Right-to-left']],rtl?'left':'right')}`);
       return;
     case 'side':
@@ -900,7 +943,7 @@ function starter({s,mode,label,url}){
 }
 function homeView(){
   const topics=[
-    ['Right splitting','A section maps the quotient back into the group as a complement of the kernel.',['right']],
+    ['Right splitting','The map β embeds the quotient in the group as a complement of the kernel.',['right']],
     ['Left splitting','A retraction maps the group back onto the kernel. Its own kernel is a normal complement.',['left','both']],
     ['Non-split sequences','The kernel has no complement. Can you see why the sequence fails to split?',['exact']]
   ];

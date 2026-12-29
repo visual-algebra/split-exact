@@ -144,7 +144,7 @@ function cayleyPanel({g,n,h}){
       <button data-factor="shared">${m('N ∩ H = {1}')}</button>`:'<span>No complement</span>'}
     </div>
     ${graph}
-    <small>Hover to highlight. Click to keep a highlight or clear it.</small>
+    ${tikzButton}<small>Hover to highlight. Click to keep a highlight or clear it.</small>
   </aside>`;
 }
 function wireCayley({g,n,h,beta}){
@@ -228,6 +228,7 @@ function exploreView(){
       <div class="row">
         <label class="width-control">Lattice width <input type="range" min="80" max="130" step="5" value="${latticeWidth}" aria-label="Lattice width"><output>${latticeWidth}%</output></label>
         ${quiz?btn('quiz','End exercise','primary'):shown==='exact'?btn(h?'quiz':'why',h?'Find a complement':'Why doesn’t it split?','primary'):btn('animate','<span class="play"></span> Animate '+(shown==='both'?'both':'splitting'),'primary')}
+        ${tikzButton}
         ${btn('expand','<svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 8V3h5m4 0h5v5M3 12v5h5m4 0h5v-5"/></svg>','square','title="Expand diagram" aria-label="Expand diagram"')}
       </div>
     </div>
@@ -281,7 +282,7 @@ function card(s,heading,note='',opts={}){
   return `<article class="sheet card"><h3>${heading}</h3><div class="sub">${opts.product||opts.kernelName?kernelIdentity(s):sequenceLabel(s)}${h&&opts.product?'<br>'+m('H = '+g.nameOf(h)):''}</div>
     ${opts.kernelName?splitBadges(s):''}
     ${Figures.graph(s,{mini:true,...opts,mode:opts.product?'right':opts.kernelName?opts.mode:thumbnailMode(s,opts.mode)})}
-    <p>${note}</p><a href="${href(g,n,h,opts.mode)}">Explore sequence →</a></article>`;
+    <p>${note}</p>${tikzButton}<a href="${href(g,n,h,opts.mode)}">Explore sequence →</a></article>`;
 }
 function preset([key,id,label,tag,note,view,complement]){
   const g=group(key),s=sequence(g,g.byId[id],complement);
@@ -574,7 +575,7 @@ function maps(alpha=false){
     ${toggle('domain','Show domain graph',domain)}</div>
     ${!domain&&section&&!quiz?splittingIdentity(alpha?'left':'right'):''}
     <div class="fiber-pair ${domain?'with-domain':''}">
-    ${domain?`<div class="fiber-domain">${g.d.cayley({layout:'auto',gens:g.graphGens||g.gens,notation:g.defaultNotation})}</div><div class="map-bridge">${graphArrows(alpha,section&&!quiz)}${section&&!quiz?splittingIdentity(alpha?'left':'right'):''}</div>`:''}
+    ${domain?`<div class="fiber-domain">${g.d.cayley({layout:'auto',gens:g.graphGens||g.gens,notation:g.defaultNotation})}${tikzButton}</div><div class="map-bridge">${graphArrows(alpha,section&&!quiz)}${section&&!quiz?splittingIdentity(alpha?'left':'right'):''}</div>`:''}
     <div class="fiber-scroll"><div class="fiber-stage ${alpha?'alpha-fibers':'pi-fibers'}"></div></div></div>
     <div class="fiber-reading"><div class="fiber-value" aria-live="polite"></div><button class="fiber-zoom" hidden></button></div>
     <p>Each vertex of ${m(alpha?'N':'Q')} represents a coset of ${kernelLabel(phi)}.

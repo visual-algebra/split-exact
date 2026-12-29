@@ -31,3 +31,7 @@ Choose **Export** beside **Animate** for a right splitting, a left splitting, or
 - Regenerate the embedded export styles and standalone file with `node portable.cjs`. Test it with `node browser.cjs "dist/Split Exact Sequences.html"`. Run `node export-test.cjs` to download and decode sample movies in Chrome.
 - The two bundled KaTeX fonts are covered by [their license](fonts/LICENSE).
 
+
+## View TikZ
+
+Choose **View TikZ** on a diagram to copy its editable picture or download a standalone TeX document. **Generic TikZ** uses `tikz` and `amssymb`. Choose **visualalgebra.sty** for the book’s notation and colors. Download the package beside the standalone file and put it in the same folder as your document. Both formats work offline.

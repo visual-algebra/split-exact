@@ -59,7 +59,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   assert.ok(await p.locator('.node circle').count()>0);
   await click('animate');await p.locator('.moving').waitFor({state:'detached'});
   await go('explore');
-  assert.equal(await p.locator('[data-key=g] option').count(),123);
+  assert.equal(await p.locator('[data-key=g] option').count(),124);
   assert.equal(await p.locator('[data-site^="G:"]').count(),16);
   const positions=()=>p.evaluate(()=>[...document.querySelectorAll('[data-site^="G:"]')].map(e=>{
     const point=e.transform.baseVal.getItem(0).matrix;
